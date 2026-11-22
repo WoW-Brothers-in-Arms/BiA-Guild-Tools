@@ -4,6 +4,8 @@ New entries go under `## Unreleased`. Before tagging a release, rename that head
 (e.g. `## 1.1.0 (2026-11-12)`) – the release workflow uses that section as release notes on GitHub
 and CurseForge and stops if it is missing.
 
+## Unreleased
+
 ## 1.5.0 (2026-11-20)
 
 - Guild Recipes: a small speech bubble next to every crafter who is online opens a whisper to them, with "Hi! Could you please craft [item] for me?" already typed in (German: "Hallo! Kannst du mir bitte [Item] herstellen?"). Nothing is sent until you press Enter. If the crafter is an alt and the player is online on another character, the whisper goes there.
