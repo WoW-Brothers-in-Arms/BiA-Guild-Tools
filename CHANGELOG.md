@@ -4,7 +4,7 @@ New entries go under `## Unreleased`. Before tagging a release, rename that head
 (e.g. `## 1.1.0 (2026-11-12)`) – the release workflow uses that section as release notes on GitHub
 and CurseForge and stops if it is missing.
 
-## Unreleased
+## 1.6.0 (2026-12-20)
 
 - New tool **Riding Gear** (off by default, `/bia mount on`): when you get on a mount it puts on your Carrot on a Stick, when you get off it puts the trinket from before back on. If you get off in combat, it switches back once combat ends (the game doesn't allow changing trinkets in combat). Instead of only the carrot it can put on an equipment set from the equipment manager (`/bia mount set <name>`); getting off then puts back exactly the items the set replaced.
 - New tool **Target Macro** (`/bia tar`): a small dialog to change the name in your target macro without the macro window – type a name or take your current target, press Enter, and the macro on your action bar targets the new name and marks it with the red X. Other lines of the macro stay as they are; in combat the name is written once combat ends. Opens also from Titan Panel and from an optional minimap button.
