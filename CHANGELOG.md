@@ -9,6 +9,7 @@ and CurseForge and stops if it is missing.
 - New tool **Riding Gear** (off by default, `/bia mount on`): when you get on a mount it puts on your Carrot on a Stick, when you get off it puts the trinket from before back on. If you get off in combat, it switches back once combat ends (the game doesn't allow changing trinkets in combat). Instead of only the carrot it can put on an equipment set from the equipment manager (`/bia mount set <name>`); getting off then puts back exactly the items the set replaced.
 - New tool **Target Macro** (`/bia tar`): a small dialog to change the name in your target macro without the macro window – type a name or take your current target, press Enter, and the macro on your action bar targets the new name and marks it with the red X. Other lines of the macro stay as they are; in combat the name is written once combat ends. Opens also from Titan Panel and from an optional minimap button.
 - Settings page: the list of tools scrolls when it is longer than the settings window.
+- Guild Recipes: recipe tables for client build 1.60.1.71542 (7 new recipes, some recipes in other categories).
 
 ## 1.5.0 (2026-11-20)
 
