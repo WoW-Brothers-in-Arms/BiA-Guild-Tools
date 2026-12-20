@@ -308,4 +308,20 @@ describe("Core", function()
             end
         end)
     end)
+    describe("settings page", function()
+        it("puts the tools into a scroll frame, so a long list can scroll", function()
+            local registered
+            local game = Wow.new({ globals = { Settings = {
+                RegisterCanvasLayoutCategory = function(panel) registered = panel return { GetID = function() return 1 end } end,
+                RegisterAddOnCategory = function() end,
+            } } })
+            game:login()
+            assert.is_not_nil(registered)
+            local scroll = game.ns.settingsScroll
+            assert.equal("UIPanelScrollFrameTemplate", scroll.template)
+            assert.is_not_nil(game.ns.settingsContent)
+            registered.scripts.OnShow(registered) -- opening the page doesn't fail before it is laid out
+            assert.same({}, game.errors)
+        end)
+    end)
 end)

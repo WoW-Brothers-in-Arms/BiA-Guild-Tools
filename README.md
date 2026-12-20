@@ -131,6 +131,21 @@ The game doesn't allow changing trinkets and armor in combat, while casting or w
 - `/bia mount on` / `off`: turn it on or off
 - Settings page: "Put the carrot into the lower trinket slot"
 
+### Target Macro (`/bia tar`)
+
+Changes the name in a target macro on your action bar without the game's macro window. `/bia tar` opens a small dialog: type the name (or click **Current target**) and press Enter. The tool writes it into the macro's first `/tar` line and leaves the other lines alone, e.g. `/script SetRaidTarget("target", 8)`. Conditions such as `/tar [nodead] Name` are kept. If the macro has no `/tar` line, one is added at the top. By default the tool also adds a line after it that puts the **red X** on the target – only if the target carries the searched name (so a `/tar` that found nobody doesn't mark the unit you had targeted before; hostile, neutral and friendly units alike) and only if it doesn't carry the X already (the game would take it off again). Like `/tar`, part of the name is enough; with "Write /targetexact" only the exact name. A macro that marks already (`SetRaidTarget`, `/tm`) gets no second line.
+
+By default it edits a macro called "BiA Target" (German: "BiA Ziel"). It shows the Hunter's Mark icon. If it doesn't exist, it is created on the first Apply and put on your cursor – click an action bar slot to place it. The macro icon in the dialog can also be dragged to the action bar. `/bia tar macro <name>` makes the tool edit one of your own macros instead.
+
+The game doesn't allow changing macros in combat: a name entered in combat is written once combat ends. `/tar` also finds partial names ("Rag" finds "Ragnaros") and may hit the wrong unit; the option "Write /targetexact" only targets the exact name.
+
+The dialog also opens from **Titan Panel** (or any other LibDataBroker display; the tool registers a launcher when such an addon is installed) and from an optional **minimap button** (drag it along the minimap's edge).
+
+- `/bia tar`: open or close the dialog
+- `/bia tar <name>`: write this name into the macro right away
+- `/bia tar macro <macro name>`: edit this macro
+- Settings page: "Also mark the target with the red X" (on by default), "Write /targetexact", "Show a minimap button" (both off by default)
+
 ## Checks and tests
 
 `scripts/check.sh` runs [luacheck](https://github.com/lunarmodules/luacheck) (static analysis, settings in `.luacheckrc`) and the [busted](https://lunarmodules.github.io/busted) tests in `spec/`. The tests run with LuaJIT (Lua 5.1, like the game) against a small fake of the WoW client (`spec/support/wow.lua`): it loads the addon in TOC order and lets a test log in, run `/bia` commands, receive addon messages and move the clock forward.
@@ -182,7 +197,8 @@ BiAGuildTools/
     ├── Bags/             ← module "bags"
     ├── Markers/          ← module "markers" (Markers.lua: rules and commands, Panel.lua: the panel)
     ├── Fishing/          ← module "fishing"
-    └── Mount/            ← module "mount"
+    ├── Mount/            ← module "mount"
+    └── Target/           ← module "target"
 spec/                     ← busted tests (not part of the release zip)
 └── support/wow.lua       ← fake WoW client for the tests
 scripts/check.sh          ← luacheck + busted

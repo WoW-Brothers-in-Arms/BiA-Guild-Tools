@@ -54,6 +54,10 @@ read_globals = {
     "GetInventoryItemID", "GetInventoryItemLink", "UnitChannelInfo", "UnitCastingInfo", "C_EquipmentSet",
     "IsMounted", "UnitOnTaxi", "UnitAffectingCombat", "UnitIsDeadOrGhost",
 
+    -- Macros, Titan Panel (LibDataBroker), minimap button
+    "GetMacroIndexByName", "GetMacroInfo", "EditMacro", "CreateMacro", "PickupMacro", "GetNumMacros",
+    "MAX_ACCOUNT_MACROS", "MAX_CHARACTER_MACROS", "UnitName", "LibStub", "Minimap", "GetCursorPosition",
+
     -- Group, markers, ready check, pull timer
     "IsInGroup", "IsInRaid", "UnitIsGroupLeader", "UnitIsGroupAssistant", "UnitExists", "CanBeRaidTarget",
     "GetRaidTargetIndex", "IsRaidMarkerActive", "C_PartyInfo",
