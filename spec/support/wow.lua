@@ -216,6 +216,13 @@ function Wow.new(opts)
         UnitGUID = function() return player.guid end,
         GetNormalizedRealmName = function() return player.realm end,
         IsInGuild = function() return game.inGuild end,
+        -- on foot, out of combat, alive, not casting (tests override these through opts.globals)
+        IsMounted = function() return false end,
+        UnitOnTaxi = function() return false end,
+        UnitAffectingCombat = function() return false end,
+        UnitIsDeadOrGhost = function() return false end,
+        UnitCastingInfo = function() return nil end,
+        UnitChannelInfo = function() return nil end,
         Ambiguate = function(name) return name end,
         C_ChatInfo = {
             RegisterAddonMessagePrefix = function() return true end,

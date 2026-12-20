@@ -51,7 +51,8 @@ read_globals = {
     "CHARACTER_BANK_DEPOSIT_BUTTON_LABEL",
 
     -- Equipment
-    "GetInventoryItemID", "GetInventoryItemLink", "UnitChannelInfo",
+    "GetInventoryItemID", "GetInventoryItemLink", "UnitChannelInfo", "UnitCastingInfo", "C_EquipmentSet",
+    "IsMounted", "UnitOnTaxi", "UnitAffectingCombat", "UnitIsDeadOrGhost",
 
     -- Group, markers, ready check, pull timer
     "IsInGroup", "IsInRaid", "UnitIsGroupLeader", "UnitIsGroupAssistant", "UnitExists", "CanBeRaidTarget",

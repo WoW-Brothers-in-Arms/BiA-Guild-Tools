@@ -6,6 +6,8 @@ and CurseForge and stops if it is missing.
 
 ## Unreleased
 
+- New tool **Riding Gear** (off by default, `/bia mount on`): when you get on a mount it puts on your Carrot on a Stick, when you get off it puts the trinket from before back on. If you get off in combat, it switches back once combat ends (the game doesn't allow changing trinkets in combat). Instead of only the carrot it can put on an equipment set from the equipment manager (`/bia mount set <name>`); getting off then puts back exactly the items the set replaced.
+
 ## 1.5.0 (2026-11-20)
 
 - Guild Recipes: a small speech bubble next to every crafter who is online opens a whisper to them, with "Hi! Could you please craft [item] for me?" already typed in (German: "Hallo! Kannst du mir bitte [Item] herstellen?"). Nothing is sent until you press Enter. If the crafter is an alt and the player is online on another character, the whisper goes there.

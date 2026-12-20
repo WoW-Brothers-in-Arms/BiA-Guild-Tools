@@ -43,3 +43,4 @@ Modules\Bags\Bags.lua
 Modules\Markers\Markers.lua
 Modules\Markers\Panel.lua
 Modules\Fishing\Fishing.lua
+Modules\Mount\Mount.lua

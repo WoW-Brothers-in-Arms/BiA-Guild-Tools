@@ -117,6 +117,20 @@ Before putting the pole on, the tool remembers your main hand and off hand. A **
 - `/bia fishing reset`: move the button back to its starting place
 - `/bia fishing on` / `off`: turn it on or off
 
+### Riding Gear (`/bia mount`)
+
+Off by default – turn it on with `/bia mount on` or on the settings page. When you get on a mount, the tool puts on your **Carrot on a Stick** from your bags (in the upper trinket slot, or the lower one if you pick that on the settings page). When you get off, it puts the trinket from before back on. It remembers that trinket across a `/reload` and a logout.
+
+Instead of only the carrot, it can put on an **equipment set** from the game's equipment manager (character window), e.g. the carrot plus gloves and boots with riding enchantments: `/bia mount set <name>`. Getting off puts back exactly the items the set replaced – not a second, fixed set, so whatever you wore before comes back.
+
+The game doesn't allow changing trinkets and armor in combat, while casting or while dead. If you get off in combat (or are knocked off), the riding gear stays on until combat ends, then the tool switches back. Mounting itself isn't possible in combat. A trinket with a use effect starts a 30-second cooldown when it is put on, so it can't be used right after getting off – pick the slot of a trinket without one. On a flight path nothing changes. A slot that was empty before keeps the riding gear, and a slot where you put on something else while riding is left alone.
+
+- `/bia mount`: what the tool puts on
+- `/bia mount set <name>`: put on this equipment set while riding instead of only the carrot
+- `/bia mount set off`: only the carrot again
+- `/bia mount on` / `off`: turn it on or off
+- Settings page: "Put the carrot into the lower trinket slot"
+
 ## Checks and tests
 
 `scripts/check.sh` runs [luacheck](https://github.com/lunarmodules/luacheck) (static analysis, settings in `.luacheckrc`) and the [busted](https://lunarmodules.github.io/busted) tests in `spec/`. The tests run with LuaJIT (Lua 5.1, like the game) against a small fake of the WoW client (`spec/support/wow.lua`): it loads the addon in TOC order and lets a test log in, run `/bia` commands, receive addon messages and move the clock forward.
@@ -167,7 +181,8 @@ BiAGuildTools/
     ├── Bank/             ← module "bank"
     ├── Bags/             ← module "bags"
     ├── Markers/          ← module "markers" (Markers.lua: rules and commands, Panel.lua: the panel)
-    └── Fishing/          ← module "fishing"
+    ├── Fishing/          ← module "fishing"
+    └── Mount/            ← module "mount"
 spec/                     ← busted tests (not part of the release zip)
 └── support/wow.lua       ← fake WoW client for the tests
 scripts/check.sh          ← luacheck + busted

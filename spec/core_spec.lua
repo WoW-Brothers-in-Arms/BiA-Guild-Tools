@@ -31,8 +31,19 @@ describe("Core", function()
         assert.equal(toc:match("## Version: *([^\r\n]+)"), Wow.new().ns.Version)
     end)
 
-    it("loads without errors and starts every module at login", function()
+    it("loads without errors and starts every module that is on by default at login", function()
         local game = Wow.new()
+        game:login()
+        assert.same({}, game.errors)
+        for _, m in ipairs(game.ns.moduleOrder) do
+            assert.equal(m:IsEnabledByDefault(), m.started == true, m.key)
+        end
+    end)
+
+    it("starts the modules that are off by default once the player turns them on", function()
+        local enabled = {}
+        for _, m in ipairs(Wow.new().ns.moduleOrder) do enabled[m.key] = true end
+        local game = Wow.new({ savedVariables = { enabled = enabled } })
         game:login()
         assert.same({}, game.errors)
         for _, m in ipairs(game.ns.moduleOrder) do
