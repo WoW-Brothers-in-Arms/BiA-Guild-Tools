@@ -45,3 +45,4 @@ Modules\Markers\Panel.lua
 Modules\Fishing\Fishing.lua
 Modules\Mount\Mount.lua
 Modules\Target\Target.lua
+Modules\Reputation\Reputation.lua

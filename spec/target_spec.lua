@@ -157,23 +157,56 @@ describe("Target Macro", function()
     end)
 
     describe("the red X", function()
-        it("is put on by default: a line after /tar, and the tool's macro gets the Hunter's Mark icon", function()
+        local MARKED = "/cleartarget\n/tar %s\n/cleartarget [dead]\n/tm [exists] !7"
+
+        it("is put on by default: /cleartarget before /tar, /tm after, and the tool's macro gets the Hunter's Mark icon", function()
             local state = { macros = { { name = "BiA Target", icon = 1, body = "/tar Onyxia" } } }
-            local game, M = start(state, { savedVariables = {} })
+            local game = start(state, { savedVariables = {} })
             game:slash("tar Ragnaros")
-            assert.equal("/tar Ragnaros\n" .. M.MarkLine("Ragnaros"), state.macros[1].body)
+            assert.equal(MARKED:format("Ragnaros"), state.macros[1].body)
             assert.equal("Ability_Hunter_SniperShot", state.macros[1].icon)
 
-            game:slash("tar Golemagg") -- the tool's own line gets the new name, not a second line
-            assert.equal("/tar Golemagg\n" .. M.MarkLine("Golemagg"), state.macros[1].body)
+            game:slash("tar Golemagg") -- no second set of lines
+            assert.equal(MARKED:format("Golemagg"), state.macros[1].body)
         end)
 
         it("is in a new macro too, which gets the Hunter's Mark icon", function()
             local state = {}
-            local game, M = start(state, { savedVariables = {} })
+            local game = start(state, { savedVariables = {} })
             game:slash("tar Ragnaros")
-            assert.equal("/tar Ragnaros\n" .. M.MarkLine("Ragnaros"), state.macros[1].body)
+            assert.equal(MARKED:format("Ragnaros"), state.macros[1].body)
             assert.equal("Ability_Hunter_SniperShot", state.macros[1].icon)
+        end)
+
+        it("uses no /run line: SetRaidTarget is protected, the game blocks it (ForceTaint_Strong)", function()
+            local state = {}
+            local game = start(state, { savedVariables = {} })
+            game:slash("tar Ragnaros")
+            assert.is_nil(state.macros[1].body:find("/run", 1, true))
+            assert.is_nil(state.macros[1].body:find("SetRaidTarget", 1, true))
+        end)
+
+        it("replaces the /run line of version 1.6.0", function()
+            local old = '/run local n=UnitName("target") if n and n:lower():find("onyxia",1,true) and '
+                .. 'GetRaidTargetIndex("target")~=7 then SetRaidTarget("target",7) end'
+            local state = { macros = { { name = "BiA Target", icon = 1, body = "/tar Onyxia\n" .. old } } }
+            local game = start(state, { savedVariables = {} })
+            game:slash("tar Ragnaros")
+            assert.equal(MARKED:format("Ragnaros"), state.macros[1].body)
+        end)
+
+        it("adds the line for dead targets to a macro of 1.7.0-dev that has the other lines", function()
+            local state = { macros = { { name = "BiA Target", icon = 1, body = "/cleartarget\n/tar Onyxia\n/tm [exists] !7" } } }
+            local game = start(state, { savedVariables = {} })
+            game:slash("tar Ragnaros")
+            assert.equal(MARKED:format("Ragnaros"), state.macros[1].body)
+        end)
+
+        it("keeps a /cleartarget the macro has already and the other lines", function()
+            local state = { macros = { { name = "BiA Target", icon = 1, body = "/cleartarget\n/tar [nodead] Onyxia\n/say hi" } } }
+            local game = start(state, { savedVariables = {} })
+            game:slash("tar Ragnaros")
+            assert.equal("/cleartarget\n/tar [nodead] Ragnaros\n/cleartarget [dead]\n/tm [exists] !7\n/say hi", state.macros[1].body)
         end)
 
         it("is not added when the macro marks already, and a macro of the player's keeps its icon", function()
@@ -186,39 +219,11 @@ describe("Target Macro", function()
             end
         end)
 
-        it("checks the target's name, so only the searched unit gets the X – friendly or not", function()
-            local function run(line, targetName, marker)
-                local calls = {}
-                local env = {
-                    UnitName = function() return targetName end,
-                    GetRaidTargetIndex = function() return marker end,
-                    SetRaidTarget = function(unit, index) calls[#calls + 1] = { unit, index } end,
-                }
-                local chunk = assert(loadstring(line:gsub("^/run ", "")))
-                setfenv(chunk, setmetatable(env, { __index = _G }))
-                chunk()
-                return calls
-            end
-            local _, M = start({})
-            local partial = M.MarkLine("rag")
-            assert.same({ { "target", 7 } }, run(partial, "Ragnaros"))
-            assert.same({}, run(partial, "Onyxia")) -- /tar found nobody: the old target keeps no X
-            assert.same({}, run(partial, nil))
-            assert.same({}, run(partial, "Ragnaros", 7)) -- has the X already: don't take it off
-
-            local exact = M.MarkLine("Ragnaros", true)
-            assert.same({ { "target", 7 } }, run(exact, "Ragnaros"))
-            assert.same({}, run(exact, "Ragnaros the Firelord"))
-
-            -- quotes and backslashes in a name don't break the line
-            assert.same({ { "target", 7 } }, run(M.MarkLine('O"Neil\\'), 'O"Neil\\'))
-        end)
-
-        it("uses the exact name when /targetexact is on", function()
+        it("works with /targetexact", function()
             local state = { macros = { { name = "BiA Target", icon = 1, body = "/tar Onyxia" } } }
-            local game, M = start(state, { savedVariables = { modules = { target = { mark = true, exact = true } } } })
+            local game = start(state, { savedVariables = { modules = { target = { mark = true, exact = true } } } })
             game:slash("tar Ragnaros")
-            assert.equal("/targetexact Ragnaros\n" .. M.MarkLine("Ragnaros", true), state.macros[1].body)
+            assert.equal("/cleartarget\n/targetexact Ragnaros\n/cleartarget [dead]\n/tm [exists] !7", state.macros[1].body)
         end)
 
         it("is left out when that option is off", function()

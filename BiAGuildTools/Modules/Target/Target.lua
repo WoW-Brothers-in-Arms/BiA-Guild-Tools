@@ -22,19 +22,20 @@ local M = ns:NewModule("target", {
 
 local MAX_BODY = 255 -- characters a macro may hold
 local MACRO_ICON = "Ability_Hunter_SniperShot" -- Hunter's Mark
--- The line that puts the red X on the target: only if the target carries the searched name, so a /tar
--- that found nobody doesn't mark the unit targeted before (e.g. a group mate) – whether hostile,
--- neutral or friendly. Like /tar, part of the name is enough ("rag" marks "Ragnaros"); with
--- /targetexact only the exact name. SetRaidTarget takes the marker off again when the unit has it
--- already (like /tm), so it checks that first.
-local MARK_PREFIX = '/run local n=UnitName("target") '
-local function LuaString(text)
-    return '"' .. text:gsub('[\\"]', "\\%0") .. '"'
-end
-function M.MarkLine(name, exact)
-    local test = exact and ("n==" .. LuaString(name))
-        or ("n and n:lower():find(" .. LuaString(name:lower()) .. ",1,true)")
-    return MARK_PREFIX .. "if " .. test .. ' and GetRaidTargetIndex("target")~=7 then SetRaidTarget("target",7) end'
+-- The red X: SetRaidTarget is protected in WoW: Forever, so a /run line in the macro is blocked
+-- ("ForceTaint_Strong"); the game's /tm is a secure macro command. It can't check the target's name,
+-- so /cleartarget goes before the /tar line: a /tar that finds nobody leaves no target, and the unit
+-- targeted before (e.g. a group mate) gets no X. "!7" keeps the X on a unit that has it already
+-- (a plain /tm 7 would take it off again). Hostile, neutral and friendly units alike.
+-- /tar also finds dead units, and its conditions only test the unit targeted before; so
+-- "/cleartarget [dead]" after it drops a dead target, which then gets no X either.
+M.CLEAR_LINE = "/cleartarget"
+M.DEAD_LINE = "/cleartarget [dead]"
+M.MARK_LINE = "/tm [exists] !7"
+-- The /run line versions up to 1.6.0 wrote; it is replaced by the lines above.
+local OLD_MARK_PREFIX = '/run local n=UnitName("target") '
+local function IsOldMarkLine(line)
+    return line:sub(1, #OLD_MARK_PREFIX) == OLD_MARK_PREFIX and line:find('SetRaidTarget("target",7)', 1, true)
 end
 local BUTTON_ICON = "Interface\\Icons\\Ability_Hunter_SniperShot"
 local DEFAULT_ANGLE = 200
@@ -90,27 +91,33 @@ function M.SetTargetLine(body, name, exact)
     return table.concat(lines, "\n")
 end
 
--- The macro text with the line for the red X (M.MarkLine) after its first /tar line. A mark line the
--- tool wrote earlier is replaced (the name changed); a macro that marks in its own way
--- (SetRaidTarget, /tm or /targetmarker) is left as it is.
-function M.AddMarkLine(body, name, exact)
-    local lines = Lines(body)
-    local at, own = 0, nil
+-- The macro text with the red X: M.CLEAR_LINE before its first /tar line, M.DEAD_LINE and
+-- M.MARK_LINE after it.
+-- The /run line of older versions is replaced; a macro that marks in its own way (SetRaidTarget,
+-- /tm or /targetmarker) is left as it is.
+function M.AddMarkLine(body)
+    local lines = {}
+    for _, line in ipairs(Lines(body)) do
+        if not IsOldMarkLine(line) then lines[#lines + 1] = line end
+    end
+    local at, hasMark, hasDead
     for i, line in ipairs(lines) do
         local cmd = line:match("^%s*/(%a+)")
         cmd = cmd and cmd:lower()
-        if line:sub(1, #MARK_PREFIX) == MARK_PREFIX and line:find('SetRaidTarget("target",7)', 1, true) then
-            own = own or i
+        if line == M.MARK_LINE then
+            hasMark = true
+        elseif line == M.DEAD_LINE then
+            hasDead = true
         elseif line:find("SetRaidTarget", 1, true) or cmd == "tm" or cmd == "targetmarker" then
-            return body
+            return table.concat(lines, "\n")
         end
-        if at == 0 and ParseTargetLine(line) then at = i end
+        if not at and ParseTargetLine(line) then at = i end
     end
-    if own then
-        lines[own] = M.MarkLine(name, exact)
-    else
-        table.insert(lines, at + 1, M.MarkLine(name, exact))
-    end
+    if not at then return table.concat(lines, "\n") end
+    if not hasMark then table.insert(lines, at + 1, M.MARK_LINE) end
+    if not hasDead then table.insert(lines, at + 1, M.DEAD_LINE) end
+    local before = lines[at - 1]
+    if not (before and before:match("^%s*/cleartarget%s*$")) then table.insert(lines, at, M.CLEAR_LINE) end
     return table.concat(lines, "\n")
 end
 
@@ -141,7 +148,7 @@ end
 -- The macro text with name in it (and the red X, when that option is on).
 local function Body(body, name)
     local new = M.SetTargetLine(body, name, Exact())
-    if M.db.mark then new = M.AddMarkLine(new, name, M.db.exact == true) end
+    if M.db.mark then new = M.AddMarkLine(new) end
     return new
 end
 

@@ -133,7 +133,7 @@ The game doesn't allow changing trinkets and armor in combat, while casting or w
 
 ### Target Macro (`/bia tar`)
 
-Changes the name in a target macro on your action bar without the game's macro window. `/bia tar` opens a small dialog: type the name (or click **Current target**) and press Enter. The tool writes it into the macro's first `/tar` line and leaves the other lines alone, e.g. `/script SetRaidTarget("target", 8)`. Conditions such as `/tar [nodead] Name` are kept. If the macro has no `/tar` line, one is added at the top. By default the tool also adds a line after it that puts the **red X** on the target – only if the target carries the searched name (so a `/tar` that found nobody doesn't mark the unit you had targeted before; hostile, neutral and friendly units alike) and only if it doesn't carry the X already (the game would take it off again). Like `/tar`, part of the name is enough; with "Write /targetexact" only the exact name. A macro that marks already (`SetRaidTarget`, `/tm`) gets no second line.
+Changes the name in a target macro on your action bar without the game's macro window. `/bia tar` opens a small dialog: type the name (or click **Current target**) and press Enter. The tool writes it into the macro's first `/tar` line and leaves the other lines alone. Conditions such as `/tar [nodead] Name` are kept. If the macro has no `/tar` line, one is added at the top. By default the tool also puts the **red X** on the target: `/cleartarget` before the `/tar` line, `/cleartarget [dead]` and `/tm [exists] !7` after it. A `/tar` that finds nobody leaves no target, so the unit you had targeted before isn't marked (hostile, neutral and friendly units alike); a dead unit is dropped again and gets no X; and `!7` keeps the X on a unit that has it already. `SetRaidTarget` is protected in WoW: Forever, so the macro can't do this with `/run`. A macro that marks already (`/tm`, `/targetmarker`) gets no second line.
 
 By default it edits a macro called "BiA Target" (German: "BiA Ziel"). It shows the Hunter's Mark icon. If it doesn't exist, it is created on the first Apply and put on your cursor – click an action bar slot to place it. The macro icon in the dialog can also be dragged to the action bar. `/bia tar macro <name>` makes the tool edit one of your own macros instead.
 
@@ -145,6 +145,16 @@ The dialog also opens from **Titan Panel** (or any other LibDataBroker display; 
 - `/bia tar <name>`: write this name into the macro right away
 - `/bia tar macro <macro name>`: edit this macro
 - Settings page: "Also mark the target with the red X" (on by default), "Write /targetexact", "Show a minimap button" (both off by default)
+
+### Reputation Tracker (`/bia rep`)
+
+For reputation farming. Every gain gets one chat line instead of the game's message, e.g. *Thorium Brotherhood +25 · Friendly 1259/6000 (20 %) · 190× more · 1500/h*: the amount, where you stand in the current standing, how many more gains of that size to the next standing and, after a while, the rate per hour. A small window shows bars for the three factions you gained with last: standing, gain this session, rate per hour and time to the next standing. It shows itself on the first gain; once you close it, it stays closed until `/bia rep`.
+
+The tool finds a gain by comparing each faction's standing before and after, so it works even when the game hides the chat text from addons (e.g. in combat). The game's message is hidden only when the tool could read it; a faction under a collapsed header in the reputation pane gets the amount from that message.
+
+- `/bia rep`: show or hide the window
+- `/bia rep reset`: start a new session (gains and rate per hour)
+- Settings page: "Hide the game's reputation message", "Show the window on the first gain" (both on by default)
 
 ## Checks and tests
 
@@ -198,7 +208,8 @@ BiAGuildTools/
     ├── Markers/          ← module "markers" (Markers.lua: rules and commands, Panel.lua: the panel)
     ├── Fishing/          ← module "fishing"
     ├── Mount/            ← module "mount"
-    └── Target/           ← module "target"
+    ├── Target/           ← module "target"
+    └── Reputation/       ← module "rep"
 spec/                     ← busted tests (not part of the release zip)
 └── support/wow.lua       ← fake WoW client for the tests
 scripts/check.sh          ← luacheck + busted

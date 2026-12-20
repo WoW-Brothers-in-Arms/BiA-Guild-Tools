@@ -6,6 +6,9 @@ and CurseForge and stops if it is missing.
 
 ## Unreleased
 
+- New tool **Reputation Tracker** (`/bia rep`): for reputation farming, a tidy chat line per gain (amount, progress in the standing, how many more to the next standing, rate per hour) in place of the game's message, and a small window with bars for the factions you gained with last, rate per hour and time to the next standing.
+- Fixed: Target Macro – the red X brought up the game's "ForceTaint_Strong was blocked" dialog: `SetRaidTarget` is protected in WoW: Forever and may not run from a `/run` line. The macro now uses `/cleartarget`, `/tar Name`, `/cleartarget [dead]` (a dead unit is no target and gets no X) and `/tm [exists] !7`; the old `/run` line is replaced the next time you apply a name.
+
 ## 1.6.0 (2026-12-20)
 
 - New tool **Riding Gear** (off by default, `/bia mount on`): when you get on a mount it puts on your Carrot on a Stick, when you get off it puts the trinket from before back on. If you get off in combat, it switches back once combat ends (the game doesn't allow changing trinkets in combat). Instead of only the carrot it can put on an equipment set from the equipment manager (`/bia mount set <name>`); getting off then puts back exactly the items the set replaced.

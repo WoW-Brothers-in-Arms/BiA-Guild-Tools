@@ -7,6 +7,7 @@
 --   game:receive("BiaVer", "H|9.0.0", "Other Realm")  -- an addon message from a guild mate
 --   game:advance(10)                   -- runs C_Timer callbacks that are due within 10 seconds
 --   game.chat, game.sent               -- printed chat lines, sent addon messages
+--   game.chatColors[i]                 -- { r, g, b } a chat line was printed in (nil: the default)
 --   game.db                            -- BiAGuildToolsDB (saved variables)
 --   game.ns                            -- the addon's namespace
 --
@@ -145,7 +146,7 @@ function Wow.new(opts)
     local player = opts.player or { name = "Tester", realm = "Realm", guid = "Player-1-0000AAAA" }
     local game = {
         frames = {}, chat = {}, sent = {}, timers = {}, now = 1000, clock = 1700000000,
-        inGuild = opts.inGuild ~= false, errors = {}, blocked = {},
+        inGuild = opts.inGuild ~= false, errors = {}, blocked = {}, chatColors = {},
     }
 
     local env = {}
@@ -203,7 +204,10 @@ function Wow.new(opts)
         UISpecialFrames = {},
         SlashCmdList = {},
         DEFAULT_CHAT_FRAME = {
-            AddMessage = function(_, msg) table.insert(game.chat, msg) end,
+            AddMessage = function(_, msg, r, g, b)
+                table.insert(game.chat, msg)
+                game.chatColors[#game.chat] = r and { r, g, b } or nil
+            end,
         },
         C_Timer = {
             After = function(seconds, fn)
