@@ -4,7 +4,7 @@ New entries go under `## Unreleased`. Before tagging a release, rename that head
 (e.g. `## 1.1.0 (2026-11-12)`) – the release workflow uses that section as release notes on GitHub
 and CurseForge and stops if it is missing.
 
-## Unreleased
+## 1.7.0 (2026-12-23)
 
 - New tool **Reputation Tracker** (`/bia rep`): for reputation farming, a tidy chat line per gain (amount, progress in the standing, how many more to the next standing, rate per hour) in place of the game's message, and a small window with bars for the factions you gained with last, rate per hour and time to the next standing.
 - Fixed: Target Macro – the red X brought up the game's "ForceTaint_Strong was blocked" dialog: `SetRaidTarget` is protected in WoW: Forever and may not run from a `/run` line. The macro now uses `/cleartarget`, `/tar Name`, `/cleartarget [dead]` (a dead unit is no target and gets no X) and `/tm [exists] !7`; the old `/run` line is replaced the next time you apply a name.
