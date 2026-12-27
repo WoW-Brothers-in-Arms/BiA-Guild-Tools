@@ -266,6 +266,73 @@ describe("Reputation Tracker", function()
         end)
     end)
 
+    describe("the Titan Panel (LibDataBroker) launcher", function()
+        local function withBroker(factions, bags)
+            local objects = {}
+            local ldb = { NewDataObject = function(_, name, obj) objects[name] = obj return obj end }
+            local game = start({ factions = factions }, { globals = {
+                LibStub = function(major, silent)
+                    if major == "LibDataBroker-1.1" then return ldb end
+                    assert(silent, "LibStub asked loudly for " .. major)
+                end,
+                C_Item = { GetItemCount = function(id) return bags and bags[id] or 0 end,
+                    GetItemNameByID = function() return "Deadwood Headdress Feather" end },
+            } })
+            return game, objects.BiAGuildTools_Reputation
+        end
+        local function window(game)
+            for _, f in ipairs(game.frames) do
+                if f.name == "BiAGuildToolsRepFrame" then return f end
+            end
+        end
+
+        it("opens and closes the window", function()
+            local game, obj = withBroker({})
+            assert.equal("launcher", obj.type)
+            assert.equal("BiA Reputation", obj.label)
+            obj.OnClick(nil, "LeftButton")
+            assert.is_true(window(game):IsShown())
+            obj.OnClick(nil, "LeftButton")
+            assert.is_false(window(game):IsShown())
+        end)
+
+        it("resets the session from its right-click menu", function()
+            local timbermaw = faction(576, "Timbermaw Hold", 3100)
+            local game, obj = withBroker({ timbermaw })
+            local buttons = {}
+            game.env.MenuUtil = { CreateContextMenu = function(_, generate)
+                generate(nil, { CreateTitle = function() end,
+                    CreateButton = function(_, text, fn) buttons[text] = fn end })
+            end }
+            gain(game, timbermaw, 30)
+            local f = window(game)
+            assert.equal("+30", f.rows[1].Info:GetText())
+            obj.OnClick({}, "RightButton")
+            assert.is_true(f:IsShown()) -- the menu, not the window
+            buttons["Reset session"]()
+            assert.is_true(f.Empty:IsShown())
+            assert.matches("Session reset.", game:chatText(), 1, true)
+        end)
+
+        it("doesn't open the window while the tool is off", function()
+            local game, obj = withBroker({})
+            game:slash("rep off")
+            obj.OnClick(nil, "LeftButton")
+            assert.is_nil(window(game))
+            assert.matches("/bia rep on", game:chatText(), 1, true)
+        end)
+
+        it("lists what can be turned in in its tooltip", function()
+            local _, obj = withBroker({ faction(576, "Timbermaw Hold", 3100) }, { [21377] = 13, [21383] = 1 })
+            local lines = {}
+            obj.OnTooltipShow({ AddLine = function(_, text) lines[#lines + 1] = text end,
+                AddDoubleLine = function(_, left, right) lines[#lines + 1] = left .. " | " .. right end })
+            assert.equal(3, #lines)
+            assert.equal("BiA Reputation", lines[1])
+            assert.matches("Deadwood Headdress Feather 13/5 | |cff40ff40turn in 2× (+100)", lines[2], 1, true)
+        end)
+    end)
+
     describe("turn-in items", function()
         local FEATHER, BEADS = 21377, 21383
         local NAMES = { [FEATHER] = "Deadwood Headdress Feather", [BEADS] = "Winterfall Spirit Beads" }
@@ -348,6 +415,66 @@ describe("Reputation Tracker", function()
             local row = window(game).rows[1]
             assert.equal("Winterfall Spirit Beads", row.items[1].Name:GetText())
             assert.is_false(row.items[2]:IsShown())
+        end)
+
+        it("hatches the reputation of full turn-ins in the bar, up to its end", function()
+            local bags = { [FEATHER] = 13, [BEADS] = 3 }
+            local f = timbermaw() -- 100/6000
+            local game = startWithBags({ f }, bags)
+            game:slash("rep")
+            local pending = window(game).rows[1].Pending
+            assert.is_true(pending:IsShown())
+            assert.near(288 * 100 / 6000, pending.width, 0.01) -- two turn-ins of 50; the 3 beads aren't enough
+            assert.near(288 * 100 / 6000, pending.points.TOPLEFT[4], 0.01) -- starts where the bar ends
+            f.currentStanding = 8950 -- 50 left: the rest belongs to the next standing
+            loot(game, bags, FEATHER, 1)
+            assert.near(288 * 50 / 6000, pending.width, 0.01)
+            loot(game, bags, FEATHER, -14)
+            assert.is_false(pending:IsShown())
+        end)
+
+        it("shows the percentage without and with the items on hovering the bar", function()
+            local bags = { [FEATHER] = 13 }
+            local f = timbermaw() -- 100/6000
+            local game = startWithBags({ f }, bags)
+            local tip = { lines = {} }
+            function tip.SetOwner() tip.lines = {} end
+            function tip.SetText(_, text) tip.lines[1] = text end
+            function tip.AddLine(_, text) table.insert(tip.lines, text) end
+            function tip.AddDoubleLine(_, left, right) table.insert(tip.lines, left .. " " .. right) end
+            function tip.Show() end
+            function tip.Hide() end
+            game.env.GameTooltip = tip
+            game:slash("rep")
+            local bar = window(game).rows[1].Bar
+            bar.scripts.OnEnter(bar)
+            assert.same({ "Timbermaw Hold", "Friendly 1.6 %", "With items (+100) 3.3 %" }, tip.lines)
+
+            f.currentStanding = 8950 -- the items reach the next standing
+            bar.scripts.OnEnter(bar)
+            assert.same({ "Timbermaw Hold", "Friendly 99.1 %", "With items (+100) 100 %", "Enough for Honored" }, tip.lines)
+
+            bags[FEATHER] = 4 -- nothing to turn in
+            bar.scripts.OnEnter(bar)
+            assert.same({ "Timbermaw Hold", "Friendly 99.1 %" }, tip.lines)
+
+            f.currentStanding, f.currentReactionThreshold, f.nextReactionThreshold, f.reaction = 42000, 42000, 42000, 8
+            bar.scripts.OnEnter(bar)
+            assert.same({ "Timbermaw Hold", "Exalted" }, tip.lines)
+        end)
+
+        it("puts a check mark on the bar once the items reach the next standing", function()
+            local bags = { [FEATHER] = 10 } -- +100
+            local f = faction(576, "Timbermaw Hold", 8899) -- 101 to Honored
+            local game = startWithBags({ f }, bags)
+            game:slash("rep")
+            local check = window(game).rows[1].Check
+            assert.is_false(check:IsShown())
+            f.currentStanding = 8900
+            game:fire("BAG_UPDATE_DELAYED")
+            assert.is_true(check:IsShown())
+            loot(game, bags, FEATHER, -5)
+            assert.is_false(check:IsShown())
         end)
 
         it("counts coins as sets of three", function()

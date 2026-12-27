@@ -100,7 +100,7 @@ local function NewFrame(game, name, template, isRegion, protected)
     function frame:ClearAllPoints() Guard(self, "ClearAllPoints") self.point = nil end
     function frame:SetAllPoints() Guard(self, "SetAllPoints") end
     function frame:SetSize() Guard(self, "SetSize") end
-    function frame:SetWidth() Guard(self, "SetWidth") end
+    function frame:SetWidth(width) Guard(self, "SetWidth") self.width = width end
     function frame:SetHeight() Guard(self, "SetHeight") end
     function frame:SetClipsChildren(on) self.clips = on and true or false end
     if template == "RightSideTabTemplate" then -- the side tab template's icon texture

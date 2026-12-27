@@ -21,7 +21,7 @@ globals = {
 -- Game globals the addon reads.
 read_globals = {
     -- Reputation tracker
-    "C_Reputation", "BreakUpLargeNumbers", "FACTION_BAR_COLORS", "ChatFrameUtil", "ChatFrame_AddMessageEventFilter", "ChatTypeInfo",
+    "C_Reputation", "BreakUpLargeNumbers", "DECIMAL_SEPERATOR", "FACTION_BAR_COLORS", "ChatFrameUtil", "ChatFrame_AddMessageEventFilter", "ChatTypeInfo",
 
     -- Lua extensions of the game
     "date", "time", "strtrim", "tinsert", "geterrorhandler", "hooksecurefunc", "issecretvalue",

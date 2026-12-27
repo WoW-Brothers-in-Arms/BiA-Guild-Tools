@@ -296,7 +296,11 @@ L.TARGET_HELP_MACRO_SET = "edit this macro (default \"BiA Target\")"
 -- Reputation tracker
 L.REP_TITLE = "Reputation Tracker"
 L.REP_DESC = "For reputation farming: a tidy chat line per gain and a small window with bars, rate per hour, time to the next standing and your turn-in items"
-L.REP_WINDOW_TITLE = "BiA Reputation"
+L.REP_WINDOW_TITLE = "BiA Reputation" -- window title, Titan Panel
+L.REP_TIP_CLICK = "Click: show or hide the window, right-click: menu"
+L.REP_TIP_WITH_ITEMS = "With items (+%s)"
+L.REP_TIP_REACHES = "Enough for %s"
+L.REP_MENU_RESET = "Reset session"
 L.REP_EMPTY = "No reputation gained yet"
 L.REP_TIMES_LEFT = "%d× more"
 L.REP_PER_HOUR = "%s/h"

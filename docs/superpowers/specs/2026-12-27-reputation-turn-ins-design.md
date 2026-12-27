@@ -4,6 +4,7 @@
 
 **What**
 - Each faction in the window gets a line per turn-in item in the bags: icon, name, count/needed; green with "turn in N× (+rep)" when it is enough, else grey. Hovering shows the item's tooltip (for a coin set: each coin with its count).
+- The bar shows the reputation of all full turn-ins as a hatched part after the filled one, up to the end of the current standing.
 - One chat line each time another turn-in becomes full (5, 10, 15 ...). Can be switched off. No sound.
 - Looting such an item brings its faction to the front of the window, like a gain. At most three factions; free places go to factions you carry items for (so `/bia rep` is useful right after login).
 - Bags only, not the bank: you can't turn in from there.

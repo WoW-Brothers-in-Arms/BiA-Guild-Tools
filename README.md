@@ -152,7 +152,9 @@ For reputation farming. Every gain gets one chat line instead of the game's mess
 
 The tool finds a gain by comparing each faction's standing before and after, so it works even when the game hides the chat text from addons (e.g. in combat). The game's message is hidden only when the tool could read it; a faction under a collapsed header in the reputation pane gets the amount from that message.
 
-The window also lists the items to turn in that are in your bags, e.g. *Deadwood Headdress Feather 13/5 · turn in 2× (+100)*: green once they are enough, with the item's tooltip on hover, and a chat line says so each time another turn-in is full. It knows Timbermaw Hold (feathers, beads, Legashi horns, Blackmaw pouches), Argent Dawn (Scourgestones), Cenarion Circle (Encrypted Twilight Texts), Thorium Brotherhood (Dark Iron Residue and Ore, Core Leather, Fiery and Lava Core, Blood of the Mountain) and Zandalar Tribe (coin sets). The bank doesn't count, the reputation is without bonuses, and the tool doesn't check whether you have unlocked the turn-in quest. The table is in `Modules/Reputation/TurnIns.lua`.
+The window also lists the items to turn in that are in your bags, e.g. *Deadwood Headdress Feather 13/5 · turn in 2× (+100)*: green once they are enough, with the item's tooltip on hover, and a chat line says so each time another turn-in is full. It knows Timbermaw Hold (feathers, beads, Legashi horns, Blackmaw pouches), Argent Dawn (Scourgestones), Cenarion Circle (Encrypted Twilight Texts), Thorium Brotherhood (Dark Iron Residue and Ore, Core Leather, Fiery and Lava Core, Blood of the Mountain) and Zandalar Tribe (coin sets). The hatched part of a faction's bar is the reputation those full turn-ins would add; hovering the bar shows the percentage now and with those items, and a green check mark on the bar means they are enough for the next standing. The bank doesn't count, the reputation is without bonuses, and the tool doesn't check whether you have unlocked the turn-in quest. The table is in `Modules/Reputation/TurnIns.lua`.
+
+The window also opens from **Titan Panel** (or any other LibDataBroker display); the launcher's tooltip lists what you can turn in, a right-click offers to reset the session.
 
 - `/bia rep`: show or hide the window
 - `/bia rep reset`: start a new session (gains and rate per hour)
@@ -216,6 +218,7 @@ spec/                     ← busted tests (not part of the release zip)
 └── support/wow.lua       ← fake WoW client for the tests
 scripts/check.sh          ← luacheck + busted
 scripts/check-game-data.sh ← recipe tables made from the installed client build?
+scripts/make-hatch.py     ← hatching of the reputation bars (Media/Hatch.tga)
 scripts/make-recipe-data.py ← recipe tables (Modules/Professions/Categories.lua, Recipes.lua, RecipeOrder.lua) from the game's data
 .githooks/pre-push        ← runs the checks before a release tag is pushed
 ```

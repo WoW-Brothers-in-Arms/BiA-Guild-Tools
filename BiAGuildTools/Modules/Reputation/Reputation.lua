@@ -271,6 +271,19 @@ local function ReadyText(item)
     return READY_COLOR .. L.REP_TURN_IN:format(item.times, Num(item.times * item.entry.rep)) .. "|r"
 end
 
+-- The reputation all full turn-ins would give.
+local function PendingRep(items)
+    local rep = 0
+    for _, item in ipairs(items) do rep = rep + item.times * item.entry.rep end
+    return rep
+end
+
+-- Whether turning in everything reaches the next standing.
+local function ReachesNext(data, rep)
+    local value, size, max = Progress(data)
+    return not max and rep > 0 and value + rep >= size and data.reaction < 8
+end
+
 local function BagsChanged()
     local new = false
     for _, change in ipairs(T.Changes()) do
@@ -374,7 +387,40 @@ end
 -- TOP: below the title bar; INSET: inside the side borders; BOTTOM: above the bottom border
 -- ITEM_HEIGHT: a turn-in item's line, added to its faction's row
 local ITEM_HEIGHT, ICON_SIZE = 16, 14
+local HATCH, HATCH_SIZE = "Interface\\AddOns\\BiAGuildTools\\Media\\Hatch", 32 -- scripts/make-hatch.py
+local CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready" -- the green check mark of the ready check
+local LAUNCHER_ICON = "Interface\\Icons\\Achievement_Reputation_01"
+local BAR_HEIGHT = 14
 local ROW_HEIGHT, TOP, INSET, BOTTOM, WIDTH = 52, 32, 16, 14, 320
+
+-- "35.8 %": one decimal, rounded down (100 % only when it is reached), in the game's notation.
+local function Percent(value, size)
+    if value >= size then return "100 %" end
+    local text = ("%.1f %%"):format(math.floor(value / size * 1000) / 10)
+    return (text:gsub("%.", DECIMAL_SEPERATOR or "."))
+end
+
+-- The bar's tooltip: progress in the current standing, now and with the items turned in.
+local function ShowBarTooltip(bar)
+    local data = bar.factionID and FactionData(bar.factionID)
+    if not data then return end
+    local value, size, max = Progress(data)
+    GameTooltip:SetOwner(bar, "ANCHOR_RIGHT")
+    GameTooltip:SetText(data.name)
+    if max then
+        GameTooltip:AddLine(StandingLabel(data.reaction), 1, 1, 1)
+    else
+        GameTooltip:AddDoubleLine(StandingLabel(data.reaction), Percent(value, size), 1, 1, 1, 1, 1, 1)
+        local rep = PendingRep(TurnIns(data))
+        if rep > 0 then
+            GameTooltip:AddDoubleLine(L.REP_TIP_WITH_ITEMS:format(Num(rep)), Percent(value + rep, size), 1, 1, 1, 0.25, 1, 0.25)
+            if ReachesNext(data, rep) then
+                GameTooltip:AddLine(L.REP_TIP_REACHES:format(StandingLabel(data.reaction + 1)), 0.25, 1, 0.25)
+            end
+        end
+    end
+    GameTooltip:Show()
+end
 
 local function CreateRow(f)
     local row = CreateFrame("Frame", nil, f)
@@ -383,12 +429,24 @@ local function CreateRow(f)
     row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.Name:SetPoint("TOPLEFT", 0, 0)
     row.Bar = CreateFrame("StatusBar", nil, row)
-    row.Bar:SetSize(WIDTH - 2 * INSET, 14)
+    row.Bar:SetSize(WIDTH - 2 * INSET, BAR_HEIGHT)
     row.Bar:SetPoint("TOPLEFT", 0, -18)
     row.Bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     ns.UI.Fill(row.Bar, "BACKGROUND", { 0, 0, 0 }, 0.5):SetAllPoints()
+    row.Bar:EnableMouse(true)
+    row.Bar:SetMouseClickEnabled(false) -- hover only: the window can still be dragged here
+    row.Bar:SetScript("OnEnter", ShowBarTooltip)
+    row.Bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- what the items in the bags would add: hatched, right after the bar's filled part
+    row.Pending = row.Bar:CreateTexture(nil, "ARTWORK", nil, 1)
+    row.Pending:SetTexture(HATCH, "REPEAT", "REPEAT")
+    row.Pending:SetHeight(BAR_HEIGHT)
     row.BarText = row.Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.BarText:SetPoint("CENTER")
+    row.Check = row.Bar:CreateTexture(nil, "OVERLAY") -- the items are enough for the next standing
+    row.Check:SetTexture(CHECK)
+    row.Check:SetSize(16, 16)
+    row.Check:SetPoint("RIGHT", -2, 0)
     row.Info = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.Info:SetPoint("TOPLEFT", 0, -36)
     return row
@@ -452,11 +510,25 @@ local function FillItems(row, items)
     for i = #items + 1, #row.items do row.items[i]:Hide() end
 end
 
+-- Hatches the reputation of all full turn-ins in the bar, up to the end of the current standing.
+local function FillPending(row, items, value, size, color)
+    local rep = math.min(PendingRep(items), size - value)
+    if rep <= 0 then row.Pending:Hide() return end
+    local full = WIDTH - 2 * INSET
+    local width = full * rep / size
+    row.Pending:SetPoint("TOPLEFT", row.Bar, "TOPLEFT", full * value / size, 0)
+    row.Pending:SetWidth(width)
+    row.Pending:SetTexCoord(0, width / HATCH_SIZE, 0, BAR_HEIGHT / HATCH_SIZE) -- repeated, not stretched
+    if color then row.Pending:SetVertexColor(color.r, color.g, color.b) end
+    row.Pending:Show()
+end
+
 -- Returns the row's height.
 local function FillRow(row, id)
     local data = FactionData(id)
     if not data then row:Hide() return 0 end
     local value, size, max = Progress(data)
+    row.Bar.factionID = id
     row.Name:SetText(data.name)
     local color = FACTION_BAR_COLORS and FACTION_BAR_COLORS[data.reaction]
     if color then row.Bar:SetStatusBarColor(color.r, color.g, color.b) end
@@ -477,6 +549,8 @@ local function FillRow(row, id)
     row.Info:SetText(table.concat(info, SEP))
     local items = TurnIns(data)
     FillItems(row, items)
+    FillPending(row, items, value, size, color)
+    row.Check:SetShown(ReachesNext(data, PendingRep(items)))
     row:Show()
     return ROW_HEIGHT + #items * ITEM_HEIGHT
 end
@@ -544,11 +618,65 @@ M:OnToggled(function(on)
 end)
 
 ---------------------------------------------------------------------------
+-- Titan Panel (LibDataBroker)
+---------------------------------------------------------------------------
+local function AddTooltipLines(tooltip)
+    tooltip:AddLine(L.REP_WINDOW_TITLE)
+    for _, id in ipairs(ShownFactions()) do
+        local data = FactionData(id)
+        for _, item in ipairs(data and TurnIns(data) or {}) do
+            if item.times > 0 then
+                tooltip:AddDoubleLine(("%s %d/%d"):format(T.Name(item.entry), item.have, item.need), ReadyText(item), 1, 1, 1)
+            end
+        end
+    end
+    tooltip:AddLine(L.REP_TIP_CLICK, 0.6, 0.6, 0.6)
+end
+
+local function ResetSession()
+    M.Reset()
+    M:Print(L.REP_RESET_DONE)
+end
+
+-- Right-click on the launcher. Titan Panel leaves the menu of such an entry to its addon.
+local function OpenMenu(owner)
+    if not MenuUtil then return end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        root:CreateTitle(L.REP_WINDOW_TITLE)
+        root:CreateButton(L.REP_MENU_RESET, ResetSession)
+    end)
+end
+
+-- A launcher for display addons such as Titan Panel. They bring LibDataBroker; without one there is
+-- nothing to show it in. Created at login, when all addons are loaded. It stays when the tool is
+-- switched off later.
+local function RegisterLauncher()
+    local ldb = LibStub and LibStub("LibDataBroker-1.1", true)
+    if not ldb or M.launcher then return end
+    M.launcher = ldb:NewDataObject("BiAGuildTools_Reputation", {
+        type = "launcher",
+        label = L.REP_WINDOW_TITLE,
+        icon = LAUNCHER_ICON,
+        OnClick = function(owner, button)
+            if not M:IsEnabled() then
+                M:Print(L.TOOL_IS_OFF:format("/bia rep on"))
+            elseif button == "RightButton" then
+                OpenMenu(owner)
+            else
+                M.Toggle()
+            end
+        end,
+        OnTooltipShow = AddTooltipLines,
+    })
+end
+
+---------------------------------------------------------------------------
 -- Settings and commands
 ---------------------------------------------------------------------------
 function M:OnLogin()
     Remember()
     ns.After(BAGS_DELAY, T.Remember)
+    RegisterLauncher()
     local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
     if add then add("CHAT_MSG_COMBAT_FACTION_CHANGE", ChatFilter) end
 end
@@ -564,8 +692,7 @@ M:RegisterSlash("rep", function(msg, lower)
     if lower == "" then
         M.Toggle()
     elseif lower == "reset" then
-        M.Reset()
-        M:Print(L.REP_RESET_DONE)
+        ResetSession()
     else
         M:Print(L.REP_UNKNOWN:format("/bia rep help"))
     end
