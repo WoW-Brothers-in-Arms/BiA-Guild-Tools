@@ -5,7 +5,8 @@ describe("Reputation Tracker: automatic turn-in", function()
     local NAFIEN = 8467
 
     -- An NPC with quests. npc: { available = { questIDs }, active = { questIDs }, greeting = true for
-    -- an NPC without gossip, needs = { [questID] = { { itemID, count }, ... } }, choices, money }.
+    -- an NPC without gossip, silent = true: no event after a reward, closes = true: the NPC's list is
+    -- gone after a reward, needs = { [questID] = { { itemID, count }, ... } }, choices, money }.
     -- The game's part: selecting a quest opens its progress page, completing it the reward page,
     -- taking the reward removes the items and opens the NPC's list again.
     local function start(bags, npc, opts)
@@ -64,7 +65,8 @@ describe("Reputation Tracker: automatic turn-in", function()
             GetQuestReward = function(choice)
                 calls[#calls + 1] = "reward " .. choice
                 for _, need in ipairs(npc.needs[quest]) do bags[need[1]] = bags[need[1]] - need[2] end
-                game:fire(npc.greeting and "QUEST_GREETING" or "GOSSIP_SHOW")
+                if npc.closes then npc.available = {} end
+                if not npc.silent then game:fire(npc.greeting and "QUEST_GREETING" or "GOSSIP_SHOW") end
             end,
             IsShiftKeyDown = function() return opts.shift == true end,
         } })
@@ -88,6 +90,28 @@ describe("Reputation Tracker: automatic turn-in", function()
         talk()
         assert.same({ "select 8467", "complete", "reward 0", "select 8467", "complete", "reward 0" }, calls)
         assert.equal(3, bags[FEATHER])
+    end)
+
+    it("goes on by itself when the game doesn't announce the NPC's list again", function()
+        local bags = { [FEATHER] = 15 }
+        local calls, talk, _, game = start(bags, { silent = true, available = { NAFIEN }, needs = needsFeathers })
+        talk()
+        assert.equal(10, bags[FEATHER])
+        game:advance(10)
+        assert.equal(0, bags[FEATHER])
+        assert.equal(9, #calls)
+    end)
+
+    it("stops when the conversation is over, and goes on when the player talks again", function()
+        local bags = { [FEATHER] = 10 }
+        local npc = { silent = true, closes = true, available = { NAFIEN }, needs = needsFeathers }
+        local _, talk, _, game = start(bags, npc)
+        talk()
+        game:advance(10)
+        assert.equal(5, bags[FEATHER])
+        npc.available = { NAFIEN }
+        talk()
+        assert.equal(0, bags[FEATHER])
     end)
 
     it("does the same with an NPC without gossip, also for a quest in the log", function()

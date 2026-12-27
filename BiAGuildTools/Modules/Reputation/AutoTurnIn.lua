@@ -4,11 +4,15 @@
 --
 -- One turn-in goes: the NPC's list (GOSSIP_SHOW, or QUEST_GREETING for NPCs without gossip) -> the
 -- quest's progress page (QUEST_PROGRESS) -> its reward page (QUEST_COMPLETE) -> usually the list
--- again, where the next one starts while the items last.
+-- again, where the next one starts while the items last. If the game doesn't announce the list again,
+-- the tool looks for it itself a moment later. Once the conversation is over only the player can
+-- start a new one: talking to an NPC is not possible for addons.
 local _, ns = ...
 local M = ns.modules.rep
 local T = ns.RepTurnIns
 
+local RETRY = { 0.5, 1.5 } -- seconds after a reward to look for the NPC's list without an event
+local step = 0 -- counts the pages opened, to notice that the game went on by itself
 local completing -- questID this file moved on to its reward page
 
 local function Active()
@@ -53,6 +57,17 @@ local function WantsOnly(entry)
     return true
 end
 
+local function LookAgain()
+    local before = step
+    for _, delay in ipairs(RETRY) do
+        ns.After(delay, function()
+            if step ~= before or not M:IsEnabled() then return end
+            PickFromGossip()
+            if step == before then PickFromGreeting() end
+        end)
+    end
+end
+
 local function OnProgress()
     completing = nil
     if not Active() then return end
@@ -69,10 +84,17 @@ local function OnComplete()
     completing = nil
     -- a choice of rewards, or money to pay: the player decides
     if not mine or not Active() or GetNumQuestChoices() > 1 or GetQuestMoneyToGet() > 0 then return end
+    LookAgain()
     GetQuestReward(GetNumQuestChoices())
 end
 
-M:RegisterEvent("GOSSIP_SHOW", PickFromGossip)
-M:RegisterEvent("QUEST_GREETING", PickFromGreeting)
-M:RegisterEvent("QUEST_PROGRESS", OnProgress)
-M:RegisterEvent("QUEST_COMPLETE", OnComplete)
+local function On(event, handler)
+    M:RegisterEvent(event, function()
+        step = step + 1
+        handler()
+    end)
+end
+On("GOSSIP_SHOW", PickFromGossip)
+On("QUEST_GREETING", PickFromGreeting)
+On("QUEST_PROGRESS", OnProgress)
+On("QUEST_COMPLETE", OnComplete)
