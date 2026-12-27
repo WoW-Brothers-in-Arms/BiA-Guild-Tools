@@ -7,15 +7,20 @@
 -- the chat text, which the game may hand over as a secret value (e.g. in combat). The chat text is
 -- read only where it can be: to hide the game's message, and for the amount of a faction the tool
 -- has no earlier standing for (e.g. one under a collapsed header in the reputation pane).
+--
+-- Items to turn in for reputation (TurnIns.lua) are counted too: the window lists those in the bags,
+-- and a chat line says when they are enough for another turn-in.
 local _, ns = ...
 local L = ns.L
+local T = ns.RepTurnIns
 
 local M = ns:NewModule("rep", {
     title = L.REP_TITLE,
     desc = L.REP_DESC,
     defaults = {
         hideChat = true, -- hide the game's "Reputation with ... increased" message
-        autoShow = true, -- show the window on the first gain of a session
+        autoShow = true, -- show the window on the first gain or turn-in item of a session
+        turnInChat = true, -- a chat line when the items are enough for another turn-in
         -- window = { point, relPoint, x, y } once the player moved the window
     },
 })
@@ -26,6 +31,8 @@ local PROCESS_DELAY = 0.2 -- seconds after an event before comparing (the game s
 -- before and two after look even (tried in game: one on each side looked cramped after the dot,
 -- two on each side too wide).
 local SEP = " ·  "
+local READY_COLOR = "|cff40ff40"
+local BAGS_DELAY = 2 -- seconds after login until the bags count as loaded
 local MIN_RATE_TIME = 30 -- seconds between the first and the last gain before a rate is shown
 -- The game's chat messages for reputation changes (GlobalStrings). Each one that exists in the
 -- client becomes a pattern; sign: +1 gained, -1 lost.
@@ -48,7 +55,7 @@ local queuedIDs = {} -- factionIDs from FACTION_STANDING_CHANGED, not compared y
 local chatGains = {} -- { name, amount } read from chat messages, not matched yet
 local scheduled = false
 local session = {}   -- factionID -> { gained, firstAmount, first, last, lastAmount }
-local recent = {}    -- factionIDs, most recent gain first
+local recent = {}    -- factionIDs, most recent gain or turn-in item first
 local autoShown = false -- the window showed itself this session already
 local window
 
@@ -169,6 +176,13 @@ end
 ---------------------------------------------------------------------------
 -- Session
 ---------------------------------------------------------------------------
+local function MoveToFront(id)
+    for i, other in ipairs(recent) do
+        if other == id then table.remove(recent, i) break end
+    end
+    table.insert(recent, 1, id)
+end
+
 local function Track(id, amount)
     local now = GetTime()
     local s = session[id]
@@ -178,10 +192,7 @@ local function Track(id, amount)
     end
     s.gained = s.gained + amount
     s.last, s.lastAmount = now, amount
-    for i, other in ipairs(recent) do
-        if other == id then table.remove(recent, i) break end
-    end
-    table.insert(recent, 1, id)
+    MoveToFront(id)
 end
 
 -- Reputation per hour, from the first to the last gain; nil while too little time passed.
@@ -238,6 +249,51 @@ local function Report(data, amount)
     Say(M.Line(data, amount))
 end
 
+-- After something new to show: updates the window, or shows it the first time in a session.
+local function Refresh()
+    if window then M.UpdateWindow() end
+    if M.db.autoShow and not autoShown then
+        autoShown = true
+        M.ShowWindow()
+    end
+end
+
+---------------------------------------------------------------------------
+-- Items to turn in
+---------------------------------------------------------------------------
+-- A faction's turn-in items in the bags; none at the end of the highest standing.
+local function TurnIns(data)
+    if select(3, Progress(data)) then return {} end
+    return T.ForFaction(data.factionID, data.reaction)
+end
+
+local function ReadyText(item)
+    return READY_COLOR .. L.REP_TURN_IN:format(item.times, Num(item.times * item.entry.rep)) .. "|r"
+end
+
+local function BagsChanged()
+    local new = false
+    for _, change in ipairs(T.Changes()) do
+        local data = FactionData(change.entry.faction)
+        for _, item in ipairs(data and TurnIns(data) or {}) do
+            if item.entry == change.entry then
+                new = true
+                MoveToFront(data.factionID)
+                if change.full and item.times > 0 and M.db.turnInChat then
+                    Say(("%s: %s %d/%d"):format(data.name, T.Name(item.entry), item.have, item.need) .. SEP .. ReadyText(item))
+                end
+            end
+        end
+    end
+    if new then
+        Refresh()
+    elseif window then
+        M.UpdateWindow() -- turned in, banked, sold
+    end
+end
+
+M:RegisterEvent("BAG_UPDATE_DELAYED", BagsChanged)
+
 ---------------------------------------------------------------------------
 -- Comparing
 ---------------------------------------------------------------------------
@@ -284,11 +340,7 @@ local function Process()
     end
     Clear(chatGains)
 
-    if shown and window then M.UpdateWindow() end
-    if shown and M.db.autoShow and not autoShown then
-        autoShown = true
-        M.ShowWindow()
-    end
+    if shown then Refresh() end
 end
 
 local function Schedule()
@@ -320,12 +372,14 @@ end
 -- The window
 ---------------------------------------------------------------------------
 -- TOP: below the title bar; INSET: inside the side borders; BOTTOM: above the bottom border
+-- ITEM_HEIGHT: a turn-in item's line, added to its faction's row
+local ITEM_HEIGHT, ICON_SIZE = 16, 14
 local ROW_HEIGHT, TOP, INSET, BOTTOM, WIDTH = 52, 32, 16, 14, 320
 
-local function CreateRow(f, i)
+local function CreateRow(f)
     local row = CreateFrame("Frame", nil, f)
     row:SetSize(WIDTH - 2 * INSET, ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", INSET, -TOP - (i - 1) * ROW_HEIGHT)
+    row.items = {}
     row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.Name:SetPoint("TOPLEFT", 0, 0)
     row.Bar = CreateFrame("StatusBar", nil, row)
@@ -340,9 +394,68 @@ local function CreateRow(f, i)
     return row
 end
 
+-- The game's tooltip of the item; for a set its items with how many are in the bags.
+local function ShowItemTooltip(line)
+    local entry = line.entry
+    GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
+    if entry.item then
+        GameTooltip:SetItemByID(entry.item)
+    else
+        GameTooltip:SetText(entry.label)
+        for _, id in ipairs(entry.set) do
+            GameTooltip:AddDoubleLine(T.ItemName(id), T.InBags(id), 1, 1, 1, 1, 1, 1)
+        end
+    end
+    GameTooltip:Show()
+end
+
+-- A turn-in item's line: icon and name on the left (cut off when too long), count on the right.
+local function ItemLine(row, i)
+    local line = row.items[i]
+    if line then return line end
+    line = CreateFrame("Frame", nil, row)
+    line:SetSize(WIDTH - 2 * INSET, ITEM_HEIGHT)
+    line:SetPoint("TOPLEFT", 0, -50 - (i - 1) * ITEM_HEIGHT)
+    line:EnableMouse(true)
+    line:SetMouseClickEnabled(false) -- hover only: the window can still be dragged here
+    line:SetScript("OnEnter", ShowItemTooltip)
+    line:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    line.Icon = line:CreateTexture(nil, "ARTWORK")
+    line.Icon:SetSize(ICON_SIZE, ICON_SIZE)
+    line.Icon:SetPoint("LEFT")
+    line.Icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) -- without the icon's own border
+    line.Status = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    line.Status:SetPoint("RIGHT")
+    line.Name = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    line.Name:SetPoint("LEFT", line.Icon, "RIGHT", 4, 0)
+    line.Name:SetPoint("RIGHT", line.Status, "LEFT", -6, 0)
+    line.Name:SetJustifyH("LEFT")
+    line.Name:SetWordWrap(false)
+    row.items[i] = line
+    return line
+end
+
+local function FillItems(row, items)
+    for i, item in ipairs(items) do
+        local line = ItemLine(row, i)
+        local ready = item.times > 0
+        local count = item.have .. "/" .. item.need
+        line.entry = item.entry
+        line.Icon:SetTexture(T.Icon(item.entry))
+        line.Name:SetText(T.Name(item.entry))
+        line.Status:SetText(ready and (count .. SEP .. ReadyText(item)) or count)
+        local shade = ready and 1 or 0.6
+        line.Name:SetTextColor(shade, shade, shade)
+        line.Status:SetTextColor(shade, shade, shade)
+        line:Show()
+    end
+    for i = #items + 1, #row.items do row.items[i]:Hide() end
+end
+
+-- Returns the row's height.
 local function FillRow(row, id)
     local data = FactionData(id)
-    if not data then row:Hide() return end
+    if not data then row:Hide() return 0 end
     local value, size, max = Progress(data)
     row.Name:SetText(data.name)
     local color = FACTION_BAR_COLORS and FACTION_BAR_COLORS[data.reaction]
@@ -362,17 +475,45 @@ local function FillRow(row, id)
         end
     end
     row.Info:SetText(table.concat(info, SEP))
+    local items = TurnIns(data)
+    FillItems(row, items)
     row:Show()
+    return ROW_HEIGHT + #items * ITEM_HEIGHT
+end
+
+-- The factions in the window: the latest ones, then those with turn-in items in the bags.
+local function ShownFactions()
+    local ids, seen = {}, {}
+    local function add(id)
+        if #ids < M.MAX_ROWS and not seen[id] then
+            seen[id] = true
+            ids[#ids + 1] = id
+        end
+    end
+    for _, id in ipairs(recent) do add(id) end
+    for _, entry in ipairs(T.LIST) do
+        local data = not seen[entry.faction] and FactionData(entry.faction)
+        if data and #TurnIns(data) > 0 then add(entry.faction) end
+    end
+    return ids
 end
 
 function M.UpdateWindow()
     if not window then return end
-    local count = math.min(#recent, M.MAX_ROWS)
+    local ids, height = ShownFactions(), 0
     for i, row in ipairs(window.rows) do
-        if i <= count then FillRow(row, recent[i]) else row:Hide() end
+        if ids[i] then
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", INSET, -TOP - height)
+            local rowHeight = FillRow(row, ids[i])
+            row:SetHeight(math.max(rowHeight, 1))
+            height = height + rowHeight
+        else
+            row:Hide()
+        end
     end
-    window.Empty:SetShown(count == 0)
-    window:SetHeight(TOP + math.max(count, 1) * ROW_HEIGHT + BOTTOM)
+    window.Empty:SetShown(#ids == 0)
+    window:SetHeight(TOP + math.max(height, ROW_HEIGHT) + BOTTOM)
 end
 
 local function CreateWindow()
@@ -380,7 +521,7 @@ local function CreateWindow()
         title = L.REP_WINDOW_TITLE, db = M.db, y = 200 })
     f:SetFrameStrata("MEDIUM") -- a display next to the game, not a dialog over it
     f.rows = {}
-    for i = 1, M.MAX_ROWS do f.rows[i] = CreateRow(f, i) end
+    for i = 1, M.MAX_ROWS do f.rows[i] = CreateRow(f) end
     f.Empty = f:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     f.Empty:SetPoint("TOP", 0, -TOP - 14)
     f.Empty:SetText(L.REP_EMPTY)
@@ -399,7 +540,7 @@ function M.Toggle()
 end
 
 M:OnToggled(function(on)
-    if not on and window then window:Hide() end
+    if on then T.Remember() elseif window then window:Hide() end
 end)
 
 ---------------------------------------------------------------------------
@@ -407,6 +548,7 @@ end)
 ---------------------------------------------------------------------------
 function M:OnLogin()
     Remember()
+    ns.After(BAGS_DELAY, T.Remember)
     local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
     if add then add("CHAT_MSG_COMBAT_FACTION_CHANGE", ChatFilter) end
 end
@@ -414,6 +556,7 @@ end
 M.options = {
     { key = "hideChat", label = L.REP_OPTION_HIDE_CHAT },
     { key = "autoShow", label = L.REP_OPTION_AUTO_SHOW },
+    { key = "turnInChat", label = L.REP_OPTION_TURN_IN_CHAT },
 }
 
 M.slashAllowsEmpty = true

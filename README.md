@@ -148,13 +148,15 @@ The dialog also opens from **Titan Panel** (or any other LibDataBroker display; 
 
 ### Reputation Tracker (`/bia rep`)
 
-For reputation farming. Every gain gets one chat line instead of the game's message, e.g. *Thorium Brotherhood +25 · Friendly 1259/6000 (20 %) · 190× more · 1500/h*: the amount, where you stand in the current standing, how many more gains of that size to the next standing and, after a while, the rate per hour. A small window shows bars for the three factions you gained with last: standing, gain this session, rate per hour and time to the next standing. It shows itself on the first gain; once you close it, it stays closed until `/bia rep`.
+For reputation farming. Every gain gets one chat line instead of the game's message, e.g. *Thorium Brotherhood +25 · Friendly 1259/6000 (20 %) · 190× more · 1500/h*: the amount, where you stand in the current standing, how many more gains of that size to the next standing and, after a while, the rate per hour. A small window shows bars for the three factions you gained with last: standing, gain this session, rate per hour and time to the next standing. It shows itself on the first gain or turn-in item; once you close it, it stays closed until `/bia rep`.
 
 The tool finds a gain by comparing each faction's standing before and after, so it works even when the game hides the chat text from addons (e.g. in combat). The game's message is hidden only when the tool could read it; a faction under a collapsed header in the reputation pane gets the amount from that message.
 
+The window also lists the items to turn in that are in your bags, e.g. *Deadwood Headdress Feather 13/5 · turn in 2× (+100)*: green once they are enough, with the item's tooltip on hover, and a chat line says so each time another turn-in is full. It knows Timbermaw Hold (feathers, beads, Legashi horns, Blackmaw pouches), Argent Dawn (Scourgestones), Cenarion Circle (Encrypted Twilight Texts), Thorium Brotherhood (Dark Iron Residue and Ore, Core Leather, Fiery and Lava Core, Blood of the Mountain) and Zandalar Tribe (coin sets). The bank doesn't count, the reputation is without bonuses, and the tool doesn't check whether you have unlocked the turn-in quest. The table is in `Modules/Reputation/TurnIns.lua`.
+
 - `/bia rep`: show or hide the window
 - `/bia rep reset`: start a new session (gains and rate per hour)
-- Settings page: "Hide the game's reputation message", "Show the window on the first gain" (both on by default)
+- Settings page: "Hide the game's reputation message", "Show the window on the first gain or turn-in item", "Chat line when you have enough items for another turn-in" (all on by default)
 
 ## Checks and tests
 
@@ -209,7 +211,7 @@ BiAGuildTools/
     ├── Fishing/          ← module "fishing"
     ├── Mount/            ← module "mount"
     ├── Target/           ← module "target"
-    └── Reputation/       ← module "rep"
+    └── Reputation/       ← module "rep" (TurnIns.lua: turn-in items and counting)
 spec/                     ← busted tests (not part of the release zip)
 └── support/wow.lua       ← fake WoW client for the tests
 scripts/check.sh          ← luacheck + busted

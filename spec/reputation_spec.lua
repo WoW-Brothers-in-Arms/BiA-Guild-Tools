@@ -265,4 +265,162 @@ describe("Reputation Tracker", function()
             assert.matches("Session reset.", game:chatText(), 1, true)
         end)
     end)
+
+    describe("turn-in items", function()
+        local FEATHER, BEADS = 21377, 21383
+        local NAMES = { [FEATHER] = "Deadwood Headdress Feather", [BEADS] = "Winterfall Spirit Beads" }
+
+        local function window(game)
+            for _, f in ipairs(game.frames) do
+                if f.name == "BiAGuildToolsRepFrame" then return f end
+            end
+        end
+
+        -- bags: itemID -> count, changed by the test
+        local function startWithBags(factions, bags, saved)
+            local game, M = start({ factions = factions }, { savedVariables = saved, globals = {
+                C_Item = {
+                    GetItemCount = function(id, bank)
+                        assert(not bank, "counts the bank")
+                        return bags[id] or 0
+                    end,
+                    GetItemNameByID = function(id) return NAMES[id] end,
+                    GetItemIconByID = function(id) return id + 1000000 end,
+                },
+            } })
+            game:advance(5)
+            return game, M
+        end
+
+        local function loot(game, bags, id, n)
+            bags[id] = (bags[id] or 0) + n
+            game:fire("BAG_UPDATE_DELAYED")
+        end
+
+        local function timbermaw() return faction(576, "Timbermaw Hold", 3100) end
+
+        it("shows the faction and the count on the first item, without a signal", function()
+            local bags = {}
+            local game = startWithBags({ timbermaw() }, bags)
+            loot(game, bags, FEATHER, 1)
+            local row = window(game).rows[1]
+            assert.equal("Timbermaw Hold", row.Name:GetText())
+            assert.equal("Deadwood Headdress Feather", row.items[1].Name:GetText())
+            assert.equal("1/5", row.items[1].Status:GetText())
+            assert.equal(FEATHER + 1000000, row.items[1].Icon.texture)
+            assert.equal("", game:chatText())
+        end)
+
+        it("signals once for each full turn-in", function()
+            local bags = { [FEATHER] = 4 }
+            local game = startWithBags({ timbermaw() }, bags)
+            loot(game, bags, FEATHER, 1)
+            assert.equal(1, #game.chat)
+            assert.matches("Timbermaw Hold: Deadwood Headdress Feather 5/5", game:chatText(), 1, true)
+            assert.matches("turn in 1× (+50)", game:chatText(), 1, true)
+            loot(game, bags, FEATHER, 1)
+            assert.equal(1, #game.chat)
+            loot(game, bags, FEATHER, 7)
+            assert.equal(2, #game.chat)
+            assert.matches("2× (+100)", window(game).rows[1].items[1].Status:GetText(), 1, true)
+        end)
+
+        it("doesn't signal items from before, also when the bags load late", function()
+            local bags = {}
+            local game = start({ factions = { timbermaw() } }, { globals = { C_Item = {
+                GetItemCount = function(id) return bags[id] or 0 end, GetItemNameByID = function() end } } })
+            loot(game, bags, FEATHER, 10) -- the bags arrive right after login
+            game:advance(5)
+            game:fire("BAG_UPDATE_DELAYED")
+            assert.equal("", game:chatText())
+            assert.is_nil(window(game))
+            game:slash("rep") -- but the window lists them
+            assert.equal("Timbermaw Hold", window(game).rows[1].Name:GetText())
+            assert.is_false(window(game).Empty:IsShown())
+        end)
+
+        it("is silent when items leave the bags and drops the line at zero", function()
+            local bags = { [FEATHER] = 9, [BEADS] = 2 }
+            local game = startWithBags({ timbermaw() }, bags)
+            loot(game, bags, FEATHER, 1)
+            loot(game, bags, FEATHER, -10)
+            assert.equal(1, #game.chat)
+            local row = window(game).rows[1]
+            assert.equal("Winterfall Spirit Beads", row.items[1].Name:GetText())
+            assert.is_false(row.items[2]:IsShown())
+        end)
+
+        it("counts coins as sets of three", function()
+            local bags = { [19698] = 6, [19699] = 1 }
+            local game = startWithBags({ faction(270, "Zandalar Tribe", 3100) }, bags)
+            game:slash("rep")
+            assert.equal("2/3", window(game).rows[1].items[1].Status:GetText())
+            assert.equal(19698 + 1000000, window(game).rows[1].items[1].Icon.texture) -- the first coin
+            loot(game, bags, 19700, 2)
+            assert.matches("3/3 ·  turn in 1× (+25)", game:chatText(), 1, true)
+        end)
+
+        it("shows the item's tooltip on hover, for a set each coin with its count", function()
+            local bags = { [FEATHER] = 2, [19698] = 6, [19699] = 1 }
+            local game = startWithBags({ timbermaw(), faction(270, "Zandalar Tribe", 3100) }, bags)
+            local tip = { lines = {} }
+            function tip.SetOwner() tip.lines = {} end
+            function tip.SetItemByID(_, id) tip.item = id end
+            function tip.SetText(_, text) tip.lines[1] = text end
+            function tip.AddDoubleLine(_, left, right) table.insert(tip.lines, left .. " " .. right) end
+            function tip.Show() tip.shown = true end
+            function tip.Hide() tip.shown = false end
+            game.env.GameTooltip = tip
+            NAMES[19698], NAMES[19699], NAMES[19700] = "Zulian Coin", "Razzashi Coin", "Hakkari Coin"
+            game:slash("rep")
+            local feather, coins = window(game).rows[1].items[1], window(game).rows[2].items[1]
+            feather.scripts.OnEnter(feather)
+            assert.equal(FEATHER, tip.item)
+            assert.is_true(tip.shown)
+            feather.scripts.OnLeave(feather)
+            assert.is_false(tip.shown)
+            coins.scripts.OnEnter(coins)
+            assert.same({ "Coins: Zulian, Razzashi, Hakkari", "Zulian Coin 6", "Razzashi Coin 1", "Hakkari Coin 0" }, tip.lines)
+        end)
+
+        it("keeps to the standings a turn-in is open for", function()
+            local thorium = faction(59, "Thorium Brotherhood", 1000, 0, 3000, 4)
+            local bags = {}
+            local game = startWithBags({ thorium }, bags)
+            loot(game, bags, 18945, 4) -- Dark Iron Residue: from Friendly
+            assert.equal("", game:chatText())
+            assert.equal("4/4", window(game).rows[1].items[1].Status:GetText())
+            thorium.reaction = 6 -- Honored: no longer taken
+            loot(game, bags, 18945, 4)
+            assert.equal("", game:chatText())
+            assert.is_false(window(game).rows[1].items[1]:IsShown())
+        end)
+
+        it("is silent at the end of the highest standing", function()
+            local bags = {}
+            local game = startWithBags({ faction(576, "Timbermaw Hold", 42000, 42000, 42000, 8) }, bags)
+            loot(game, bags, FEATHER, 5)
+            assert.equal("", game:chatText())
+            assert.is_nil(window(game))
+        end)
+
+        it("prints nothing when that option is off, but still shows the window", function()
+            local bags = {}
+            local game = startWithBags({ timbermaw() }, bags, { modules = { rep = { turnInChat = false } } })
+            loot(game, bags, FEATHER, 5)
+            assert.equal("", game:chatText())
+            assert.is_true(window(game):IsShown())
+        end)
+
+        it("doesn't signal what was looted while the tool was off", function()
+            local bags = {}
+            local game = startWithBags({ timbermaw() }, bags)
+            game:slash("rep off")
+            loot(game, bags, FEATHER, 5)
+            game:slash("rep on")
+            local before = #game.chat
+            game:fire("BAG_UPDATE_DELAYED")
+            assert.equal(before, #game.chat)
+        end)
+    end)
 end)

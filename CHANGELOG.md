@@ -6,6 +6,8 @@ and CurseForge and stops if it is missing.
 
 ## Unreleased
 
+- Reputation Tracker: the window also counts the items to turn in for reputation in your bags (e.g. *Deadwood Headdress Feather 13/5 · turn in 2× (+100)*), green once they are enough, and a chat line says when another turn-in is full (can be switched off). Covers Timbermaw Hold, Argent Dawn (Scourgestones), Cenarion Circle (Encrypted Twilight Texts), Thorium Brotherhood and Zandalar Tribe (coins). Looting such an item brings its faction into the window.
+
 ## 1.7.0 (2026-12-23)
 
 - New tool **Reputation Tracker** (`/bia rep`): for reputation farming, a tidy chat line per gain (amount, progress in the standing, how many more to the next standing, rate per hour) in place of the game's message, and a small window with bars for the factions you gained with last, rate per hour and time to the next standing.
