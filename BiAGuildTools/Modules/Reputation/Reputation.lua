@@ -20,6 +20,7 @@ local M = ns:NewModule("rep", {
     defaults = {
         hideChat = true, -- hide the game's "Reputation with ... increased" message
         autoShow = true, -- show the window on the first gain or turn-in item of a session
+        autoTurnIn = false, -- hand the items in when talking to the NPC (AutoTurnIn.lua)
         turnInChat = true, -- a chat line when the items are enough for another turn-in
         -- window = { point, relPoint, x, y } once the player moved the window
     },
@@ -265,6 +266,15 @@ end
 local function TurnIns(data)
     if select(3, Progress(data)) then return {} end
     return T.ForFaction(data.factionID, data.reaction)
+end
+
+-- How many times a turn-in (an entry of T.LIST) can be done right now.
+function M.TimesNow(entry)
+    local data = FactionData(entry.faction)
+    for _, item in ipairs(data and TurnIns(data) or {}) do
+        if item.entry == entry then return item.times end
+    end
+    return 0
 end
 
 local function ReadyText(item)
@@ -685,6 +695,7 @@ M.options = {
     { key = "hideChat", label = L.REP_OPTION_HIDE_CHAT },
     { key = "autoShow", label = L.REP_OPTION_AUTO_SHOW },
     { key = "turnInChat", label = L.REP_OPTION_TURN_IN_CHAT },
+    { key = "autoTurnIn", label = L.REP_OPTION_AUTO_TURN_IN },
 }
 
 M.slashAllowsEmpty = true

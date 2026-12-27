@@ -47,3 +47,4 @@ Modules\Mount\Mount.lua
 Modules\Target\Target.lua
 Modules\Reputation\TurnIns.lua
 Modules\Reputation\Reputation.lua
+Modules\Reputation\AutoTurnIn.lua

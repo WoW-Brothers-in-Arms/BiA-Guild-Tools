@@ -12,6 +12,8 @@
 - "You can", not "you should": saving items until kills stop giving reputation can be better.
 - No lines and no signal at the end of the highest standing, or past an item's last standing.
 
+**Automatic turn-in** (added the same day, option, off by default): talking to the NPC hands in the items as often as they are enough. Only quests listed by ID that want nothing but the listed items; Shift skips it; it stops at a choice of rewards or money to pay. Crafting materials (Thorium Brotherhood) are never handed in automatically. Whether the NPC's list opens again after each turn-in has to be seen in game.
+
 **Not included:** cloth and crafted goods, turn-ins that also need other materials (Incendosaur Scale, Cenarion briefings, Argent Dawn writs and insignias), the bank, quest prerequisites (the tool doesn't check whether the turn-in quest is unlocked).
 
 **Approaches:** (1) fixed table of items per faction – chosen: works from the first item on, names come from the game in every language; (2) read the needs from the quest dialog – only known after the first visit; (3) let the player enter items – work for everyone in the guild.

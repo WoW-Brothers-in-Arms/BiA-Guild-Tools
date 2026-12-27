@@ -8,6 +8,7 @@ and CurseForge and stops if it is missing.
 
 - Reputation Tracker: the window also counts the items to turn in for reputation in your bags (e.g. *Deadwood Headdress Feather 13/5 · turn in 2× (+100)*), green once they are enough, and a chat line says when another turn-in is full (can be switched off). The faction's bar shows the reputation they would add as a hatched part, its tooltip the percentage now and with the items; a green check mark means they are enough for the next standing. Covers Timbermaw Hold, Argent Dawn (Scourgestones), Cenarion Circle (Encrypted Twilight Texts), Thorium Brotherhood and Zandalar Tribe (coins). Looting such an item brings its faction into the window.
 - Reputation Tracker: opens also from Titan Panel (entry "BiA Reputation"); its tooltip lists what you can turn in, its right-click menu resets the session.
+- Reputation Tracker: can turn in the reputation items by itself when you talk to the NPC (e.g. *Feathers for Nafien*), as often as they are enough. Off by default, on the settings page; hold Shift to skip it. Crafting materials such as Lava Cores are never turned in automatically.
 
 ## 1.7.0 (2026-12-23)
 

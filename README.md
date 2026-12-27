@@ -154,11 +154,13 @@ The tool finds a gain by comparing each faction's standing before and after, so 
 
 The window also lists the items to turn in that are in your bags, e.g. *Deadwood Headdress Feather 13/5 · turn in 2× (+100)*: green once they are enough, with the item's tooltip on hover, and a chat line says so each time another turn-in is full. It knows Timbermaw Hold (feathers, beads, Legashi horns, Blackmaw pouches), Argent Dawn (Scourgestones), Cenarion Circle (Encrypted Twilight Texts), Thorium Brotherhood (Dark Iron Residue and Ore, Core Leather, Fiery and Lava Core, Blood of the Mountain) and Zandalar Tribe (coin sets). The hatched part of a faction's bar is the reputation those full turn-ins would add; hovering the bar shows the percentage now and with those items, and a green check mark on the bar means they are enough for the next standing. The bank doesn't count, the reputation is without bonuses, and the tool doesn't check whether you have unlocked the turn-in quest. The table is in `Modules/Reputation/TurnIns.lua`.
 
+**Automatic turn-in** (settings page, off by default): talk to the NPC and the tool hands in the items as often as they are enough, e.g. *Feathers for Nafien*. Only the repeatable quests in its table and only if they want nothing else; crafting materials (Dark Iron Ore, Core Leather, Fiery and Lava Core, Blood of the Mountain) are never handed in by themselves. Hold Shift while talking to the NPC to skip it. It is off because kills stop giving reputation at some standing while turn-ins go on, so saving the items can be better.
+
 The window also opens from **Titan Panel** (or any other LibDataBroker display); the launcher's tooltip lists what you can turn in, a right-click offers to reset the session.
 
 - `/bia rep`: show or hide the window
 - `/bia rep reset`: start a new session (gains and rate per hour)
-- Settings page: "Hide the game's reputation message", "Show the window on the first gain or turn-in item", "Chat line when you have enough items for another turn-in" (all on by default)
+- Settings page: "Hide the game's reputation message", "Show the window on the first gain or turn-in item", "Chat line when you have enough items for another turn-in" (on by default), "Turn in reputation items automatically when talking to the NPC" (off by default)
 
 ## Checks and tests
 
@@ -213,7 +215,7 @@ BiAGuildTools/
     ├── Fishing/          ← module "fishing"
     ├── Mount/            ← module "mount"
     ├── Target/           ← module "target"
-    └── Reputation/       ← module "rep" (TurnIns.lua: turn-in items and counting)
+    └── Reputation/       ← module "rep" (TurnIns.lua: turn-in items and counting, AutoTurnIn.lua: automatic turn-in)
 spec/                     ← busted tests (not part of the release zip)
 └── support/wow.lua       ← fake WoW client for the tests
 scripts/check.sh          ← luacheck + busted

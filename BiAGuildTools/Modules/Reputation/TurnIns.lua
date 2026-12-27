@@ -12,31 +12,54 @@ ns.RepTurnIns = T
 
 -- item: one kind of item, "need" of them per turn-in. set: one of each per turn-in, named by label.
 -- rep: reputation per turn-in, without bonuses. min, max: first and last standing (reaction, 4 =
--- Neutral) the turn-in is open for; none = always.
+-- Neutral) the turn-in is open for; none = always. quests: the repeatable quests that take exactly
+-- this (IDs from wowhead.com/forever), for the automatic turn-in (AutoTurnIn.lua). Crafting materials
+-- have none on purpose: nobody should lose a Lava Core by talking to an NPC.
 T.LIST = {
     -- Timbermaw Hold
-    { faction = 576, item = 21377, need = 5, rep = 50 },   -- Deadwood Headdress Feather (20739 is deprecated)
-    { faction = 576, item = 21383, need = 5, rep = 50 },   -- Winterfall Spirit Beads (20740 is deprecated)
-    { faction = 576, item = 235256, need = 5, rep = 100 }, -- Severed Legashi Horn
-    { faction = 576, item = 273050, need = 5, rep = 100 }, -- Blackmaw Pouch
+    { faction = 576, item = 21377, need = 5, rep = 50, quests = { 8466, 8467 } }, -- Deadwood Headdress Feather (20739 is deprecated)
+    { faction = 576, item = 21383, need = 5, rep = 50, quests = { 8469 } }, -- Winterfall Spirit Beads (20740 is deprecated)
+    { faction = 576, item = 235256, need = 5, rep = 100, quests = { 86747 } }, -- Severed Legashi Horn
+    { faction = 576, item = 273050, need = 5, rep = 100, quests = { 96246 } }, -- Blackmaw Pouch
     -- Argent Dawn
-    { faction = 529, item = 12840, need = 20, rep = 25 },  -- Minion's Scourgestone
-    { faction = 529, item = 12841, need = 10, rep = 25 },  -- Invader's Scourgestone
-    { faction = 529, item = 12843, need = 1, rep = 25 },   -- Corruptor's Scourgestone
+    { faction = 529, item = 12840, need = 20, rep = 25, quests = { 5402, 5408, 5510 } }, -- Minion's Scourgestone
+    { faction = 529, item = 12841, need = 10, rep = 25, quests = { 5403, 5407, 5509 } }, -- Invader's Scourgestone
+    { faction = 529, item = 12843, need = 1, rep = 25, quests = { 5404, 5406, 5508 } }, -- Corruptor's Scourgestone
     -- Cenarion Circle
-    { faction = 609, item = 20404, need = 10, rep = 100 }, -- Encrypted Twilight Text
+    { faction = 609, item = 20404, need = 10, rep = 100, quests = { 8319 } }, -- Encrypted Twilight Text
     -- Thorium Brotherhood
-    { faction = 59, item = 18945, need = 4, rep = 25, min = 5, max = 5 }, -- Dark Iron Residue
+    { faction = 59, item = 18945, need = 4, rep = 25, min = 5, max = 5, quests = { 7737 } }, -- Dark Iron Residue
     { faction = 59, item = 11370, need = 10, rep = 50, min = 4 },  -- Dark Iron Ore
     { faction = 59, item = 17012, need = 2, rep = 150, min = 4 },  -- Core Leather
     { faction = 59, item = 17010, need = 1, rep = 200, min = 4 },  -- Fiery Core
     { faction = 59, item = 17011, need = 1, rep = 200, min = 4 },  -- Lava Core
     { faction = 59, item = 11382, need = 1, rep = 200, min = 4 },  -- Blood of the Mountain
     -- Zandalar Tribe
-    { faction = 270, set = { 19698, 19699, 19700 }, need = 3, rep = 25, label = L.REP_COINS_ZULIAN },
-    { faction = 270, set = { 19701, 19702, 19703 }, need = 3, rep = 25, label = L.REP_COINS_GURUBASHI },
-    { faction = 270, set = { 19704, 19705, 19706 }, need = 3, rep = 25, label = L.REP_COINS_SANDFURY },
+    { faction = 270, set = { 19698, 19699, 19700 }, need = 3, rep = 25, label = L.REP_COINS_ZULIAN,
+        quests = { 8195 } },
+    { faction = 270, set = { 19701, 19702, 19703 }, need = 3, rep = 25, label = L.REP_COINS_GURUBASHI,
+        quests = { 8238 } },
+    { faction = 270, set = { 19704, 19705, 19706 }, need = 3, rep = 25, label = L.REP_COINS_SANDFURY,
+        quests = { 8239 } },
 }
+
+local byQuest = {}
+for _, entry in ipairs(T.LIST) do
+    for _, questID in ipairs(entry.quests or {}) do byQuest[questID] = entry end
+end
+
+function T.ByQuest(questID)
+    return questID and byQuest[questID]
+end
+
+-- Whether itemID is the entry's item or one of its set.
+function T.Has(entry, itemID)
+    if entry.item then return entry.item == itemID end
+    for _, id in ipairs(entry.set) do
+        if id == itemID then return true end
+    end
+    return false
+end
 
 local known -- entry -> { total, times } as last seen; nil until Remember ran
 
