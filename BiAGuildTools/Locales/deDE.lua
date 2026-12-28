@@ -319,3 +319,8 @@ L.REP_RESET_DONE = "Sitzung zurückgesetzt."
 L.REP_UNKNOWN = "Unbekannter Befehl – siehe %s"
 L.REP_HELP_TOGGLE = "Fenster ein-/ausblenden"
 L.REP_HELP_RESET = "neue Sitzung beginnen (Gewinne, Ruf pro Stunde)"
+
+-- Item-Tooltips
+L.TIP_TITLE = "Item-Tooltips"
+L.TIP_DESC = "Blendet die Zeile „<Hergestellt von …>“ in den Tooltips hergestellter Items aus"
+L.TIP_UNKNOWN_COMMAND = "Unbekannter Befehl. Hilfe: %s"

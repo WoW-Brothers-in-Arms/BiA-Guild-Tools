@@ -26,6 +26,9 @@ read_globals = {
     "SelectAvailableQuest", "GetQuestID", "GetNumQuestItems", "GetNumQuestCurrencies", "GetQuestMoneyToGet", "GetQuestItemLink",
     "GetNumQuestChoices", "IsQuestCompletable", "CompleteQuest", "GetQuestReward",
 
+    -- Item tooltips
+    "TooltipDataProcessor", "ITEM_CREATED_BY",
+
     -- Lua extensions of the game
     "date", "time", "strtrim", "tinsert", "geterrorhandler", "hooksecurefunc", "issecretvalue",
 

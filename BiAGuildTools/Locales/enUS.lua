@@ -319,3 +319,8 @@ L.REP_RESET_DONE = "Session reset."
 L.REP_UNKNOWN = "Unknown command – see %s"
 L.REP_HELP_TOGGLE = "show or hide the window"
 L.REP_HELP_RESET = "start a new session (gains, rate per hour)"
+
+-- Item tooltips
+L.TIP_TITLE = "Item Tooltips"
+L.TIP_DESC = "Hides the line \"<Made by …>\" in the tooltips of crafted items"
+L.TIP_UNKNOWN_COMMAND = "Unknown command. Help: %s"

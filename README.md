@@ -162,6 +162,12 @@ The window also opens from **Titan Panel** (or any other LibDataBroker display);
 - `/bia rep reset`: start a new session (gains and rate per hour)
 - Settings page: "Hide the game's reputation message", "Show the window on the first gain or turn-in item", "Chat line when you have enough items for another turn-in" (on by default), "Turn in reputation items automatically when talking to the NPC" (off by default)
 
+### Item Tooltips (`/bia tooltip`)
+
+Off by default – turn it on with `/bia tooltip on` or on the settings page. It hides the line "<Made by …>" in the tooltips of crafted items, also in linked and compared items. Gift lines ("<Gift from …>") stay.
+
+- `/bia tooltip on` / `off`: turn it on or off
+
 ## Checks and tests
 
 `scripts/check.sh` runs [luacheck](https://github.com/lunarmodules/luacheck) (static analysis, settings in `.luacheckrc`) and the [busted](https://lunarmodules.github.io/busted) tests in `spec/`. The tests run with LuaJIT (Lua 5.1, like the game) against a small fake of the WoW client (`spec/support/wow.lua`): it loads the addon in TOC order and lets a test log in, run `/bia` commands, receive addon messages and move the clock forward.
@@ -215,6 +221,7 @@ BiAGuildTools/
     ├── Fishing/          ← module "fishing"
     ├── Mount/            ← module "mount"
     ├── Target/           ← module "target"
+    ├── Tooltip/          ← module "tooltip"
     └── Reputation/       ← module "rep" (TurnIns.lua: turn-in items and counting, AutoTurnIn.lua: automatic turn-in)
 spec/                     ← busted tests (not part of the release zip)
 └── support/wow.lua       ← fake WoW client for the tests
