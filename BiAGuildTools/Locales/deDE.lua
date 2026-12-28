@@ -22,7 +22,9 @@ L.COLUMN_OFF = "Aus"
 
 -- Settings page
 L.SETTINGS_VERSION = "Version %s"
-L.SETTINGS_TOOLS = "Tools"
+L.SETTINGS_TAB_GUILD = "Gilde"
+L.SETTINGS_TAB_ITEMS = "Items & Ausrüstung"
+L.SETTINGS_TAB_COMBAT = "Kampf & Ruf"
 L.SETTINGS_COMMANDS = "Befehle: %s"
 L.SETTINGS_OVERVIEW_HINT = "Übersicht im Chat: %s"
 L.SETTINGS_UNAVAILABLE = "Die Einstellungsseite ist in diesem Client nicht verfügbar."

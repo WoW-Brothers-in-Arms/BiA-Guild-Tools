@@ -34,7 +34,7 @@ read_globals = {
 
     -- Client, addons, timers
     "GetLocale", "GetTime", "GetServerTime", "C_AddOns", "C_Timer", "GetAddOnMetadata", "GetAddOnInfo", "DisableAddOn",
-    "Settings", "PlaySound", "SOUNDKIT", "Enum",
+    "Settings", "PanelTemplates_SetNumTabs", "PanelTemplates_SetTab", "PlaySound", "SOUNDKIT", "Enum",
 
     -- Frames, UI
     "CreateFrame", "UIParent", "UISpecialFrames", "DEFAULT_CHAT_FRAME", "ChatFrameUtil", "ChatFrame_OpenChat", "GameTooltip", "GameTooltip_Hide",

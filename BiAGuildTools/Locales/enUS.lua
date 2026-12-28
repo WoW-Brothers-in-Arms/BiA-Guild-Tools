@@ -22,7 +22,9 @@ L.COLUMN_OFF = "Off"
 
 -- Settings page
 L.SETTINGS_VERSION = "Version %s"
-L.SETTINGS_TOOLS = "Tools"
+L.SETTINGS_TAB_GUILD = "Guild"
+L.SETTINGS_TAB_ITEMS = "Items & Gear"
+L.SETTINGS_TAB_COMBAT = "Combat & Reputation"
 L.SETTINGS_COMMANDS = "Commands: %s"
 L.SETTINGS_OVERVIEW_HINT = "Overview in chat: %s"
 L.SETTINGS_UNAVAILABLE = "The settings page is not available in this client."

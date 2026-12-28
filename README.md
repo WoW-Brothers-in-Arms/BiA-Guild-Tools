@@ -30,7 +30,7 @@ ln -s "$PWD/BiAGuildTools" "/Applications/World of Warcraft/_forever_/Interface/
 | `/bia <tool> help` | Show the tool's commands |
 | `/bia options` | Open the settings page |
 
-The game's settings (Esc → Options → AddOns → BiA Guild Tools) show the version and description, and each tool can be turned on or off there.
+The game's settings (Esc → Options → AddOns → BiA Guild Tools) show the version and description, and each tool can be turned on or off there. The tools are grouped in three tabs: Guild, Items & Gear, Combat & Reputation.
 
 ## Tools
 
@@ -232,7 +232,7 @@ scripts/make-recipe-data.py ← recipe tables (Modules/Professions/Categories.lu
 .githooks/pre-push        ← runs the checks before a release tag is pushed
 ```
 
-To add a tool, create a folder under `Modules/` and add its files to `BiAGuildTools.toc`.
+To add a tool, create a folder under `Modules/`, add its files to `BiAGuildTools.toc` and its key to a tab in `TABS` (`Settings.lua`).
 How a module is built is described at the top of `Core.lua`.
 Each tool registers its command with `M:RegisterSlash("<name>", ...)` and is then reachable as `/bia <name>`. `on`, `off` and `help` are reserved in every tool command; `options`, `settings` and `help` can't be tool names.
 

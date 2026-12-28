@@ -62,6 +62,7 @@ local function NewFrame(game, name, template, isRegion, protected)
     function frame:GetChecked() return self.checked end
     function frame:Enable() self.disabled = false end
     function frame:Disable() self.disabled = true end
+    function frame:SetEnabled(on) self.disabled = not on end
     function frame:IsEnabled() return rawget(self, "disabled") ~= true end
     function frame:SetPoint(...)
         -- like the game: a secure (protected) frame can't be anchored to a texture or font string,
@@ -101,7 +102,7 @@ local function NewFrame(game, name, template, isRegion, protected)
     function frame:SetAllPoints() Guard(self, "SetAllPoints") end
     function frame:SetSize() Guard(self, "SetSize") end
     function frame:SetWidth(width) Guard(self, "SetWidth") self.width = width end
-    function frame:SetHeight() Guard(self, "SetHeight") end
+    function frame:SetHeight(height) Guard(self, "SetHeight") self.height = height end
     function frame:SetClipsChildren(on) self.clips = on and true or false end
     if template == "RightSideTabTemplate" then -- the side tab template's icon texture
         frame.Icon = { SetTexture = function(self, texture) self.texture = texture end }
@@ -200,6 +201,8 @@ function Wow.new(opts)
                 return {}
             end,
         },
+        PanelTemplates_SetNumTabs = function(frame, count) frame.numTabs = count end,
+        PanelTemplates_SetTab = function(frame, id) frame.selectedTab = id end,
         UIParent = {},
         UISpecialFrames = {},
         SlashCmdList = {},

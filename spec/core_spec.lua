@@ -309,19 +309,93 @@ describe("Core", function()
         end)
     end)
     describe("settings page", function()
-        it("puts the tools into a scroll frame, so a long list can scroll", function()
-            local registered
+        -- Logs in and opens the settings page; returns the game and the page's parts.
+        local function open()
+            local panel
             local game = Wow.new({ globals = { Settings = {
-                RegisterCanvasLayoutCategory = function(panel) registered = panel return { GetID = function() return 1 end } end,
+                RegisterCanvasLayoutCategory = function(p) panel = p return { GetID = function() return 1 end } end,
                 RegisterAddOnCategory = function() end,
             } } })
             game:login()
-            assert.is_not_nil(registered)
-            local scroll = game.ns.settingsScroll
-            assert.equal("UIPanelScrollFrameTemplate", scroll.template)
-            assert.is_not_nil(game.ns.settingsContent)
-            registered.scripts.OnShow(registered) -- opening the page doesn't fail before it is laid out
+            assert.is_not_nil(panel)
+            panel.scripts.OnShow(panel) -- opening the page doesn't fail before it is laid out
             assert.same({}, game.errors)
+            return game, game.ns.settingsPage, panel
+        end
+
+        local function keys(tab)
+            local out = {}
+            for i, m in ipairs(tab.tools) do out[i] = m.key end
+            return out
+        end
+
+        it("puts the tools into a scroll frame, so a long list can scroll", function()
+            local _, page = open()
+            assert.equal("UIPanelScrollFrameTemplate", page.scroll.template)
+        end)
+
+        it("groups the tools in three tabs", function()
+            local _, page = open()
+            assert.equal(3, #page.tabs)
+            assert.same({ "professions", "recipes", "alts", "version" }, keys(page.tabs[1]))
+            assert.same({ "bank", "bags", "tooltip", "fishing", "mount" }, keys(page.tabs[2]))
+            assert.same({ "markers", "target", "rep" }, keys(page.tabs[3]))
+        end)
+
+        it("shows every tool exactly once", function()
+            local game, page = open()
+            local count = 0
+            for _, m in ipairs(game.ns.moduleOrder) do
+                local found = 0
+                for _, tab in ipairs(page.tabs) do
+                    for _, tool in ipairs(tab.tools) do if tool == m then found = found + 1 end end
+                end
+                assert.equal(1, found, m.key)
+                count = count + 1
+            end
+            assert.equal(12, count)
+        end)
+
+        it("shows one tab at a time and stays on it when the page opens again", function()
+            local _, page, panel = open()
+            local function shown()
+                local out = {}
+                for i, tab in ipairs(page.tabs) do out[i] = tab.page:IsShown() end
+                return out
+            end
+            assert.same({ true, false, false }, shown())
+            page.tabs[3].button.scripts.OnClick(page.tabs[3].button)
+            assert.same({ false, false, true }, shown())
+            assert.equal(3, panel.selectedTab)
+            panel.scripts.OnShow(panel)
+            assert.same({ false, false, true }, shown())
+        end)
+
+        it("makes an option's row as high as its text, so long texts don't overlap", function()
+            local game, page = open()
+            local rows = page.optionRows[game.ns.modules.rep]
+            assert.equal(4, #rows)
+            rows[1].label.GetStringHeight = function() return 36 end
+            rows[2].label.GetStringHeight = function() return 12 end
+            page.tabs[3].button.scripts.OnClick(page.tabs[3].button)
+            assert.is_true(rows[1].height >= 36)
+            assert.equal(22, rows[2].height)
+            assert.equal(rows[1], rows[2].point[2]) -- the next row starts below the whole row
+        end)
+
+        it("switches tools and options and greys options out while the tool is off", function()
+            local game, page, panel = open()
+            local rep = game.ns.modules.rep
+            local box, option = page.boxes[rep], page.optionRows[rep][4].box
+            assert.is_true(box:GetChecked())
+            assert.is_false(option:GetChecked())
+            option:SetChecked(true)
+            option.scripts.OnClick(option)
+            assert.is_true(rep.db.autoTurnIn)
+            game:slash("rep off")
+            panel.scripts.OnShow(panel)
+            assert.is_false(box:GetChecked())
+            assert.is_false(option:IsEnabled())
         end)
     end)
 end)

@@ -10,6 +10,7 @@ and CurseForge and stops if it is missing.
 - Reputation Tracker: opens also from Titan Panel (entry "BiA Reputation"); its tooltip lists what you can turn in, its right-click menu resets the session.
 - Reputation Tracker: can turn in the reputation items by itself when you talk to the NPC (e.g. *Feathers for Nafien*), as often as they are enough. Off by default, on the settings page; hold Shift to skip it. Crafting materials such as Lava Cores are never turned in automatically.
 - New tool **Item Tooltips** (off by default, `/bia tooltip on` or on the settings page): hides the line "<Made by …>" in the tooltips of crafted items.
+- Settings page: the tools are grouped in three tabs (Guild, Items & Gear, Combat & Reputation) in place of one long list. Fixed: options with long texts overlapped.
 
 ## 1.7.0 (2026-12-23)
 
